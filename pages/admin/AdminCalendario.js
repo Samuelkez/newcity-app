@@ -1,0 +1,714 @@
+import React, { useState } from 'react';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { useData } from '../../contexts/DataContext';
+import { FontAwesome5, Ionicons } from '@expo/vector-icons';
+import Toast from 'react-native-toast-message';
+
+const AdminCalendario = () => {
+  const { calendario, addJogo, updateJogo, deleteJogo } = useData();
+  const navigation = useNavigation();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [showForm, setShowForm] = useState(false);
+  const [editingJogo, setEditingJogo] = useState(null);
+  const [filterStatus, setFilterStatus] = useState('todos');
+  const [formData, setFormData] = useState({
+    timeCasa: '',
+    timeVisitante: '',
+    data: '',
+    horario: '',
+    local: '',
+    competicao: '',
+    status: 'agendado',
+    detalhes: ''
+  });
+
+  const filteredJogos = calendario.filter(jogo => {
+    const matchesSearch = jogo.timeCasa.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      jogo.timeVisitante.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      jogo.competicao.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus = filterStatus === 'todos' || jogo.status === filterStatus;
+    return matchesSearch && matchesStatus;
+  });
+
+  // Agrupar jogos por data
+  const jogosPorData = filteredJogos.reduce((acc, jogo) => {
+    const data = new Date(jogo.data).toLocaleDateString('pt-BR');
+    if (!acc[data]) {
+      acc[data] = [];
+    }
+    acc[data].push(jogo);
+    return acc;
+  }, {});
+
+  // Ordenar datas
+  const datasOrdenadas = Object.keys(jogosPorData).sort((a, b) =>
+    new Date(a.split('/').reverse().join('-')) - new Date(b.split('/').reverse().join('-'))
+  );
+
+  const handleSubmit = () => {
+    if (!formData.timeCasa || !formData.timeVisitante || !formData.data) {
+      Toast.show({
+        type: 'error',
+        text1: 'Preencha os campos obrigatórios'
+      });
+      return;
+    }
+
+    if (editingJogo) {
+      updateJogo(editingJogo.id, formData);
+      Toast.show({
+        type: 'success',
+        text1: 'Jogo atualizado com sucesso!'
+      });
+      setEditingJogo(null);
+    } else {
+      addJogo(formData);
+      Toast.show({
+        type: 'success',
+        text1: 'Jogo agendado com sucesso!'
+      });
+    }
+
+    setShowForm(false);
+    resetForm();
+  };
+
+  const handleEdit = (jogo) => {
+    setEditingJogo(jogo);
+    setFormData({
+      timeCasa: jogo.timeCasa,
+      timeVisitante: jogo.timeVisitante,
+      data: jogo.data,
+      horario: jogo.horario,
+      local: jogo.local,
+      competicao: jogo.competicao,
+      status: jogo.status,
+      detalhes: jogo.detalhes
+    });
+    setShowForm(true);
+  };
+
+  const handleDelete = (id, timeCasa, timeVisitante) => {
+    Alert.alert(
+      'Confirmar Exclusão',
+      `Tem certeza que deseja excluir o jogo "${timeCasa} vs ${timeVisitante}"?`,
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          onPress: () => {
+            deleteJogo(id);
+            Toast.show({
+              type: 'success',
+              text1: 'Jogo excluído com sucesso!'
+            });
+          },
+          style: 'destructive'
+        }
+      ]
+    );
+  };
+
+  const resetForm = () => {
+    setFormData({
+      timeCasa: '',
+      timeVisitante: '',
+      data: '',
+      horario: '',
+      local: '',
+      competicao: '',
+      status: 'agendado',
+      detalhes: ''
+    });
+  };
+
+  const handleCancel = () => {
+    setShowForm(false);
+    setEditingJogo(null);
+    resetForm();
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'agendado': return '#007bff';
+      case 'confirmado': return '#28a745';
+      case 'cancelado': return '#dc3545';
+      case 'adiado': return '#ffc107';
+      default: return '#6c757d';
+    }
+  };
+
+  const getStatusText = (status) => {
+    switch (status) {
+      case 'agendado': return 'Agendado';
+      case 'confirmado': return 'Confirmado';
+      case 'cancelado': return 'Cancelado';
+      case 'adiado': return 'Adiado';
+      default: return 'Desconhecido';
+    }
+  };
+
+  return (
+    <ScrollView style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerContent}>
+          <FontAwesome5 name="calendar-alt" size={24} color="#667eea" />
+          <Text style={styles.headerTitle}>Gerenciar Calendário</Text>
+        </View>
+        <TouchableOpacity style={styles.addButton} onPress={() => setShowForm(true)}>
+          <FontAwesome5 name="plus" size={16} color="#fff" />
+          <Text style={styles.addButtonText}>Agendar Jogo</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Filters */}
+      <View style={styles.filtersContainer}>
+        <View style={styles.searchContainer}>
+          <FontAwesome5 name="search" size={20} color="#666" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Buscar jogos..."
+            value={searchTerm}
+            onChangeText={setSearchTerm}
+          />
+        </View>
+
+        <View style={styles.statusFilterContainer}>
+          <Text style={styles.filterLabel}>Status:</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            {['todos', 'agendado', 'confirmado', 'cancelado', 'adiado'].map((status) => (
+              <TouchableOpacity
+                key={status}
+                style={[
+                  styles.filterButton,
+                  filterStatus === status && styles.filterButtonActive
+                ]}
+                onPress={() => setFilterStatus(status)}
+              >
+                <Text style={[
+                  styles.filterText,
+                  filterStatus === status && styles.filterTextActive
+                ]}>
+                  {status === 'todos' ? 'Todos' : getStatusText(status)}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      </View>
+
+      {/* Form */}
+      {showForm && (
+        <View style={styles.formCard}>
+          <Text style={styles.formTitle}>
+            {editingJogo ? 'Editar Jogo' : 'Agendar Novo Jogo'}
+          </Text>
+
+          <View style={styles.formRow}>
+            <View style={styles.formField}>
+              <Text style={styles.label}>Time Casa *</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.timeCasa}
+                onChangeText={(text) => setFormData({...formData, timeCasa: text})}
+                placeholder="Ex: Flamengo"
+              />
+            </View>
+            
+            <View style={styles.formField}>
+              <Text style={styles.label}>Time Visitante *</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.timeVisitante}
+                onChangeText={(text) => setFormData({...formData, timeVisitante: text})}
+                placeholder="Ex: Vasco"
+              />
+            </View>
+          </View>
+
+          <View style={styles.formRow}>
+            <View style={styles.formField}>
+              <Text style={styles.label}>Data *</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.data}
+                onChangeText={(text) => setFormData({...formData, data: text})}
+                placeholder="YYYY-MM-DD"
+              />
+            </View>
+            
+            <View style={styles.formField}>
+              <Text style={styles.label}>Horário</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.horario}
+                onChangeText={(text) => setFormData({...formData, horario: text})}
+                placeholder="HH:MM"
+              />
+            </View>
+          </View>
+
+          <View style={styles.formRow}>
+            <View style={styles.formField}>
+              <Text style={styles.label}>Local</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.local}
+                onChangeText={(text) => setFormData({...formData, local: text})}
+                placeholder="Ex: Maracanã"
+              />
+            </View>
+            
+            <View style={styles.formField}>
+              <Text style={styles.label}>Competição</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.competicao}
+                onChangeText={(text) => setFormData({...formData, competicao: text})}
+                placeholder="Ex: Brasileirão"
+              />
+            </View>
+          </View>
+
+          <View style={styles.formField}>
+            <Text style={styles.label}>Status</Text>
+            <View style={styles.statusContainer}>
+              {['agendado', 'confirmado', 'cancelado', 'adiado'].map((status) => (
+                <TouchableOpacity
+                  key={status}
+                  style={[
+                    styles.statusOption,
+                    formData.status === status && styles.statusOptionActive
+                  ]}
+                  onPress={() => setFormData({...formData, status})}
+                >
+                  <Text style={[
+                    styles.statusOptionText,
+                    formData.status === status && styles.statusOptionTextActive
+                  ]}>
+                    {getStatusText(status)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+
+          <View style={styles.formField}>
+            <Text style={styles.label}>Detalhes</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              value={formData.detalhes}
+              onChangeText={(text) => setFormData({...formData, detalhes: text})}
+              placeholder="Detalhes adicionais sobre o jogo..."
+              multiline
+              numberOfLines={4}
+            />
+          </View>
+
+          <View style={styles.formActions}>
+            <TouchableOpacity style={styles.submitButton} onPress={handleSubmit}>
+              <Text style={styles.submitButtonText}>
+                {editingJogo ? 'Atualizar' : 'Agendar'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.cancelButton} onPress={handleCancel}>
+              <Text style={styles.cancelButtonText}>Cancelar</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      )}
+
+      {/* Calendário */}
+      <View style={styles.calendarContainer}>
+        {datasOrdenadas.length > 0 ? (
+          datasOrdenadas.map((data) => (
+            <View key={data} style={styles.dateGroup}>
+              <View style={styles.dateHeader}>
+                <FontAwesome5 name="calendar-day" size={16} color="#007bff" />
+                <Text style={styles.dateText}>📅 {data}</Text>
+              </View>
+              
+              <View style={styles.jogosContainer}>
+                {jogosPorData[data].map((jogo) => (
+                  <View key={jogo.id} style={[styles.jogoCard, { borderColor: getStatusColor(jogo.status) }]}>
+                    <View style={styles.jogoHeader}>
+                      {/* Times */}
+                      <View style={styles.teamsContainer}>
+                        <Text style={styles.teamName}>{jogo.timeCasa}</Text>
+                        <Text style={styles.vs}>VS</Text>
+                        <Text style={styles.teamName}>{jogo.timeVisitante}</Text>
+                      </View>
+                      
+                      {/* Status */}
+                      <View style={[styles.statusBadge, { backgroundColor: getStatusColor(jogo.status) }]}>
+                        <Text style={styles.statusBadgeText}>{getStatusText(jogo.status)}</Text>
+                      </View>
+                      
+                      {/* Actions */}
+                      <View style={styles.jogoActions}>
+                        <TouchableOpacity
+                          style={styles.actionButton}
+                          onPress={() => handleEdit(jogo)}
+                        >
+                          <FontAwesome5 name="edit" size={16} color="#007bff" />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.actionButton}
+                          onPress={() => handleDelete(jogo.id, jogo.timeCasa, jogo.timeVisitante)}
+                        >
+                          <FontAwesome5 name="trash" size={16} color="#dc3545" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+
+                    {/* Informações do jogo */}
+                    <View style={styles.jogoDetails}>
+                      {jogo.horario && (
+                        <View style={styles.detailItem}>
+                          <FontAwesome5 name="clock" size={14} color="#666" />
+                          <Text style={styles.detailText}>{jogo.horario}</Text>
+                        </View>
+                      )}
+                      {jogo.local && (
+                        <View style={styles.detailItem}>
+                          <FontAwesome5 name="map-marker-alt" size={14} color="#666" />
+                          <Text style={styles.detailText}>{jogo.local}</Text>
+                        </View>
+                      )}
+                      <Text style={styles.competition}>{jogo.competicao}</Text>
+                    </View>
+
+                    {/* Detalhes adicionais */}
+                    {jogo.detalhes && (
+                      <View style={styles.detalhesContainer}>
+                        <Text style={styles.detalhesText}>{jogo.detalhes}</Text>
+                      </View>
+                    )}
+                  </View>
+                ))}
+              </View>
+            </View>
+          ))
+        ) : (
+          <View style={styles.emptyState}>
+            <FontAwesome5 name="calendar" size={48} color="#ccc" />
+            <Text style={styles.emptyText}>
+              {searchTerm || filterStatus !== 'todos' ? 'Nenhum jogo encontrado' : 'Nenhum jogo agendado'}
+            </Text>
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f5',
+  },
+  header: {
+    backgroundColor: '#fff',
+    padding: 16,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  headerContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  addButton: {
+    backgroundColor: '#667eea',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  addButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  filtersContainer: {
+    backgroundColor: '#fff',
+    padding: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#f8f9fa',
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    marginBottom: 16,
+  },
+  searchInput: {
+    flex: 1,
+    paddingVertical: 12,
+    fontSize: 16,
+    marginLeft: 8,
+  },
+  statusFilterContainer: {
+    gap: 8,
+  },
+  filterLabel: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 8,
+  },
+  filterButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    marginRight: 8,
+    borderRadius: 16,
+    backgroundColor: '#f8f9fa',
+    borderWidth: 1,
+    borderColor: '#ddd',
+  },
+  filterButtonActive: {
+    backgroundColor: '#667eea',
+    borderColor: '#667eea',
+  },
+  filterText: {
+    color: '#666',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  filterTextActive: {
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+  formCard: {
+    backgroundColor: '#fff',
+    margin: 16,
+    padding: 16,
+    borderRadius: 12,
+    elevation: 2,
+  },
+  formTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  formRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 16,
+  },
+  formField: {
+    flex: 1,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginBottom: 8,
+    color: '#333',
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    backgroundColor: '#f8f9fa',
+  },
+  textArea: {
+    height: 80,
+    textAlignVertical: 'top',
+  },
+  statusContainer: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  statusOption: {
+    flex: 1,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#ddd',
+    alignItems: 'center',
+  },
+  statusOptionActive: {
+    backgroundColor: '#667eea',
+    borderColor: '#667eea',
+  },
+  statusOptionText: {
+    color: '#666',
+    fontWeight: '500',
+  },
+  statusOptionTextActive: {
+    color: '#fff',
+    fontWeight: '600',
+  },
+  formActions: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 24,
+  },
+  submitButton: {
+    flex: 1,
+    backgroundColor: '#28a745',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  submitButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  cancelButton: {
+    flex: 1,
+    backgroundColor: '#6c757d',
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  cancelButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 16,
+  },
+  calendarContainer: {
+    padding: 16,
+  },
+  dateGroup: {
+    marginBottom: 20,
+  },
+  dateHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    paddingHorizontal: 8,
+    backgroundColor: '#f8f9fa',
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderLeftWidth: 4,
+    borderLeftColor: '#007bff',
+  },
+  dateText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginLeft: 8,
+  },
+  jogosContainer: {
+    gap: 8,
+  },
+  jogoCard: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 16,
+    elevation: 2,
+    borderWidth: 2,
+    borderLeftWidth: 5,
+  },
+  jogoHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  teamsContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minWidth: 250,
+  },
+  teamName: {
+    fontWeight: 'bold',
+    fontSize: 16,
+    color: '#333',
+  },
+  vs: {
+    fontSize: 14,
+    opacity: 0.7,
+    fontWeight: 'bold',
+  },
+  statusBadge: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  statusBadgeText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: 'bold',
+  },
+  jogoActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  actionButton: {
+    padding: 8,
+    borderRadius: 6,
+    backgroundColor: '#f8f9fa',
+  },
+  jogoDetails: {
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+    paddingTop: 12,
+    gap: 8,
+  },
+  detailItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  detailText: {
+    fontSize: 14,
+    color: '#666',
+  },
+  competition: {
+    fontWeight: 'bold',
+    color: '#333',
+    fontSize: 14,
+  },
+  detalhesContainer: {
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#eee',
+  },
+  detalhesText: {
+    fontSize: 14,
+    color: '#666',
+    fontStyle: 'italic',
+  },
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 60,
+  },
+  emptyText: {
+    fontSize: 16,
+    color: '#666',
+    marginTop: 16,
+    textAlign: 'center',
+  },
+});
+
+export default AdminCalendario;
