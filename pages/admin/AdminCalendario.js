@@ -1,20 +1,27 @@
 import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert, Modal } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useData } from '../../contexts/DataContext';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
 import Toast from 'react-native-toast-message';
 
 const AdminCalendario = () => {
-  const { calendario, addJogo, updateJogo, deleteJogo } = useData();
+  const { calendario, clubes, addJogo, updateJogo, deleteJogo } = useData();
   const navigation = useNavigation();
   const [searchTerm, setSearchTerm] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingJogo, setEditingJogo] = useState(null);
   const [filterStatus, setFilterStatus] = useState('todos');
+  
+  // ✅ NOVOS ESTADOS PARA OS MODAIS
+  const [showTimeCasaModal, setShowTimeCasaModal] = useState(false);
+  const [showTimeVisitanteModal, setShowTimeVisitanteModal] = useState(false);
+  
   const [formData, setFormData] = useState({
     timeCasa: '',
+    timeCasaId: '', // ✅ Adiciona ID
     timeVisitante: '',
+    timeVisitanteId: '', // ✅ Adiciona ID
     data: '',
     horario: '',
     local: '',
@@ -46,6 +53,81 @@ const AdminCalendario = () => {
     new Date(a.split('/').reverse().join('-')) - new Date(b.split('/').reverse().join('-'))
   );
 
+  // ✅ FORMATAÇÃO AUTOMÁTICA DE DATA (DD/MM/YYYY)
+  const handleDateChange = (text) => {
+    let cleaned = text.replace(/\D/g, '');
+    if (cleaned.length <= 2) {
+      setFormData({...formData, data: cleaned});
+    } else if (cleaned.length <= 4) {
+      setFormData({...formData, data: `${cleaned.slice(0, 2)}/${cleaned.slice(2)}`});
+    } else {
+      setFormData({...formData, data: `${cleaned.slice(0, 2)}/${cleaned.slice(2, 4)}/${cleaned.slice(4, 8)}`});
+    }
+  };
+
+  // ✅ FORMATAÇÃO AUTOMÁTICA DE HORÁRIO (HH:MM)
+  const handleTimeChange = (text) => {
+    let cleaned = text.replace(/\D/g, '');
+    if (cleaned.length <= 2) {
+      setFormData({...formData, horario: cleaned});
+    } else {
+      setFormData({...formData, horario: `${cleaned.slice(0, 2)}:${cleaned.slice(2, 4)}`});
+    }
+  };
+
+  // ✅ CONVERTER DATA BR PARA FORMATO ISO (YYYY-MM-DD) ANTES DE SALVAR
+  const convertDateToISO = (dateBR) => {
+    // Se já estiver no formato ISO, retorna
+    if (dateBR.includes('-')) return dateBR;
+    
+    // Converte DD/MM/YYYY para YYYY-MM-DD
+    const parts = dateBR.split('/');
+    if (parts.length === 3) {
+      return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+    return dateBR;
+  };
+
+  // ✅ CONVERTER DATA ISO PARA FORMATO BR (DD/MM/YYYY) AO EDITAR
+  const convertDateToBR = (dateISO) => {
+    // Se já estiver no formato BR, retorna
+    if (dateISO.includes('/')) return dateISO;
+    
+    // Converte YYYY-MM-DD para DD/MM/YYYY
+    const parts = dateISO.split('-');
+    if (parts.length === 3) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return dateISO;
+  };
+
+  // ✅ FUNÇÕES PARA SELECIONAR TIMES
+  const handleSelectTimeCasa = (clube) => {
+    if (clube.id === formData.timeVisitanteId) {
+      Alert.alert('Erro', 'Os times devem ser diferentes!');
+      return;
+    }
+    setFormData({
+      ...formData, 
+      timeCasa: clube.nome,
+      timeCasaId: clube.id
+    });
+    setShowTimeCasaModal(false);
+  };
+
+  const handleSelectTimeVisitante = (clube) => {
+    if (clube.id === formData.timeCasaId) {
+      Alert.alert('Erro', 'Os times devem ser diferentes!');
+      return;
+    }
+    setFormData({
+      ...formData, 
+      timeVisitante: clube.nome,
+      timeVisitanteId: clube.id
+    });
+    setShowTimeVisitanteModal(false);
+  };
+
   const handleSubmit = () => {
     if (!formData.timeCasa || !formData.timeVisitante || !formData.data) {
       Toast.show({
@@ -55,15 +137,33 @@ const AdminCalendario = () => {
       return;
     }
 
+    if (formData.timeCasa === formData.timeVisitante) {
+      Alert.alert('Erro', 'Os times devem ser diferentes!');
+      return;
+    }
+
+    // ✅ VALIDAÇÃO DE DATA BRASILEIRA
+    const dateRegex = /^\d{2}\/\d{2}\/\d{4}$/;
+    if (!dateRegex.test(formData.data)) {
+      Alert.alert('Erro', 'Data inválida. Use o formato DD/MM/AAAA');
+      return;
+    }
+
+    // ✅ CONVERTER DATA PARA ISO ANTES DE SALVAR
+    const dataParaSalvar = {
+      ...formData,
+      data: convertDateToISO(formData.data)
+    };
+
     if (editingJogo) {
-      updateJogo(editingJogo.id, formData);
+      updateJogo(editingJogo.id, dataParaSalvar);
       Toast.show({
         type: 'success',
         text1: 'Jogo atualizado com sucesso!'
       });
       setEditingJogo(null);
     } else {
-      addJogo(formData);
+      addJogo(dataParaSalvar);
       Toast.show({
         type: 'success',
         text1: 'Jogo agendado com sucesso!'
@@ -78,8 +178,10 @@ const AdminCalendario = () => {
     setEditingJogo(jogo);
     setFormData({
       timeCasa: jogo.timeCasa,
+      timeCasaId: jogo.timeCasaId || '',
       timeVisitante: jogo.timeVisitante,
-      data: jogo.data,
+      timeVisitanteId: jogo.timeVisitanteId || '',
+      data: convertDateToBR(jogo.data), // ✅ Converte para formato brasileiro
       horario: jogo.horario,
       local: jogo.local,
       competicao: jogo.competicao,
@@ -113,7 +215,9 @@ const AdminCalendario = () => {
   const resetForm = () => {
     setFormData({
       timeCasa: '',
+      timeCasaId: '',
       timeVisitante: '',
+      timeVisitanteId: '',
       data: '',
       horario: '',
       local: '',
@@ -148,6 +252,51 @@ const AdminCalendario = () => {
       default: return 'Desconhecido';
     }
   };
+
+  // ✅ MODAL DE SELEÇÃO DE CLUBE (IGUAL AO AdminPlacar.js)
+  const ClubeSelectModal = ({ visible, onClose, onSelect, selectedId, title }) => (
+    <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>{title}</Text>
+            <TouchableOpacity onPress={onClose}>
+              <FontAwesome5 name="times" size={20} color="#666" />
+            </TouchableOpacity>
+          </View>
+
+          {clubes.length === 0 ? (
+            <View style={styles.emptyClubes}>
+              <FontAwesome5 name="exclamation-circle" size={48} color="#ccc" />
+              <Text style={styles.emptyClubesText}>Nenhum clube cadastrado!</Text>
+              <Text style={styles.emptyClubesSubtext}>Cadastre clubes antes de agendar jogos</Text>
+            </View>
+          ) : (
+            <ScrollView style={styles.clubesList}>
+              {clubes.map((clube) => (
+                <TouchableOpacity
+                  key={clube.id}
+                  style={[styles.clubeItem, selectedId === clube.id && styles.clubeItemSelected]}
+                  onPress={() => onSelect(clube)}
+                >
+                  <View style={styles.clubeItemContent}>
+                    <Text style={styles.clubeItemName}>{clube.nome}</Text>
+                    {clube.apelido && <Text style={styles.clubeItemNickname}>"{clube.apelido}"</Text>}
+                    {clube.cidade && (
+                      <Text style={styles.clubeItemLocation}>
+                        {clube.cidade}, {clube.estado}
+                      </Text>
+                    )}
+                  </View>
+                  {selectedId === clube.id && <FontAwesome5 name="check-circle" size={20} color="#28a745" />}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+        </View>
+      </View>
+    </Modal>
+  );
 
   return (
     <ScrollView style={styles.container}>
@@ -206,46 +355,63 @@ const AdminCalendario = () => {
             {editingJogo ? 'Editar Jogo' : 'Agendar Novo Jogo'}
           </Text>
 
+          {/* ✅ SELETORES DE TIMES (IGUAL AO AdminPlacar.js) */}
           <View style={styles.formRow}>
             <View style={styles.formField}>
               <Text style={styles.label}>Time Casa *</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.timeCasa}
-                onChangeText={(text) => setFormData({...formData, timeCasa: text})}
-                placeholder="Ex: Flamengo"
-              />
+              <TouchableOpacity 
+                style={styles.selectButton} 
+                onPress={() => setShowTimeCasaModal(true)}
+              >
+                <Text style={[
+                  styles.selectButtonText, 
+                  !formData.timeCasa && styles.selectButtonPlaceholder
+                ]}>
+                  {formData.timeCasa || 'Selecione o time casa'}
+                </Text>
+                <FontAwesome5 name="chevron-down" size={14} color="#666" />
+              </TouchableOpacity>
             </View>
             
             <View style={styles.formField}>
               <Text style={styles.label}>Time Visitante *</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.timeVisitante}
-                onChangeText={(text) => setFormData({...formData, timeVisitante: text})}
-                placeholder="Ex: Vasco"
-              />
+              <TouchableOpacity 
+                style={styles.selectButton} 
+                onPress={() => setShowTimeVisitanteModal(true)}
+              >
+                <Text style={[
+                  styles.selectButtonText, 
+                  !formData.timeVisitante && styles.selectButtonPlaceholder
+                ]}>
+                  {formData.timeVisitante || 'Selecione o time visitante'}
+                </Text>
+                <FontAwesome5 name="chevron-down" size={14} color="#666" />
+              </TouchableOpacity>
             </View>
           </View>
 
           <View style={styles.formRow}>
             <View style={styles.formField}>
-              <Text style={styles.label}>Data *</Text>
+              <Text style={styles.label}>Data * (DD/MM/AAAA)</Text>
               <TextInput
                 style={styles.input}
                 value={formData.data}
-                onChangeText={(text) => setFormData({...formData, data: text})}
-                placeholder="YYYY-MM-DD"
+                onChangeText={handleDateChange}
+                placeholder="DD/MM/AAAA"
+                keyboardType="numeric"
+                maxLength={10}
               />
             </View>
             
             <View style={styles.formField}>
-              <Text style={styles.label}>Horário</Text>
+              <Text style={styles.label}>Horário (HH:MM)</Text>
               <TextInput
                 style={styles.input}
                 value={formData.horario}
-                onChangeText={(text) => setFormData({...formData, horario: text})}
+                onChangeText={handleTimeChange}
                 placeholder="HH:MM"
+                keyboardType="numeric"
+                maxLength={5}
               />
             </View>
           </View>
@@ -400,6 +566,23 @@ const AdminCalendario = () => {
           </View>
         )}
       </View>
+
+      {/* ✅ MODAIS DE SELEÇÃO */}
+      <ClubeSelectModal
+        visible={showTimeCasaModal}
+        onClose={() => setShowTimeCasaModal(false)}
+        onSelect={handleSelectTimeCasa}
+        selectedId={formData.timeCasaId}
+        title="Selecione o Time Casa"
+      />
+
+      <ClubeSelectModal
+        visible={showTimeVisitanteModal}
+        onClose={() => setShowTimeVisitanteModal(false)}
+        onSelect={handleSelectTimeVisitante}
+        selectedId={formData.timeVisitanteId}
+        title="Selecione o Time Visitante"
+      />
     </ScrollView>
   );
 };
@@ -529,6 +712,25 @@ const styles = StyleSheet.create({
     fontSize: 16,
     backgroundColor: '#f8f9fa',
   },
+  // ✅ ESTILOS DO SELETOR (IGUAL AO AdminPlacar.js)
+  selectButton: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    backgroundColor: '#f8f9fa',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  selectButtonText: {
+    fontSize: 14,
+    color: '#333',
+    flex: 1,
+  },
+  selectButtonPlaceholder: {
+    color: '#999',
+  },
   textArea: {
     height: 80,
     textAlignVertical: 'top',
@@ -586,6 +788,86 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
     fontSize: 16,
+  },
+  // ✅ ESTILOS DO MODAL (IGUAL AO AdminPlacar.js)
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '80%',
+    paddingBottom: 20,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  clubesList: {
+    padding: 16,
+  },
+  clubeItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    marginBottom: 12,
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  clubeItemSelected: {
+    borderColor: '#28a745',
+    backgroundColor: '#e8f5e9',
+  },
+  clubeItemContent: {
+    flex: 1,
+  },
+  clubeItemName: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 4,
+  },
+  clubeItemNickname: {
+    fontSize: 13,
+    color: '#666',
+    fontStyle: 'italic',
+    marginBottom: 2,
+  },
+  clubeItemLocation: {
+    fontSize: 12,
+    color: '#999',
+  },
+  emptyClubes: {
+    padding: 40,
+    alignItems: 'center',
+  },
+  emptyClubesText: {
+    fontSize: 16,
+    color: '#666',
+    marginTop: 16,
+    fontWeight: 'bold',
+    textAlign: 'center',
+  },
+  emptyClubesSubtext: {
+    fontSize: 14,
+    color: '#999',
+    marginTop: 8,
+    textAlign: 'center',
   },
   calendarContainer: {
     padding: 16,

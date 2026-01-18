@@ -1,4 +1,3 @@
-// App.js
 import React from "react";
 import { NavigationContainer } from "@react-navigation/native";
 import { createStackNavigator } from "@react-navigation/stack";
@@ -13,6 +12,7 @@ import Clubes from "./pages/public/Clubes";
 import ClubeDetalhes from "./pages/public/ClubeDetalhes";
 import Placar from "./pages/public/Placar";
 import JogoDetalhes from "./pages/public/JogoDetalhes";
+import Calendario from "./pages/public/Calendario"; // ✅ NOVA IMPORTAÇÃO
 
 // Telas Admin
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -59,6 +59,13 @@ export default function App() {
               name="JogoDetalhes"
               component={JogoDetalhes}
               options={{ title: "Detalhes do Jogo" }}
+            />
+
+            {/* ✅ NOVA ROTA DO CALENDÁRIO PÚBLICO */}
+            <Stack.Screen
+              name="Calendario"
+              component={Calendario}
+              options={{ title: "Calendário de Jogos" }}
             />
 
             {/* Telas de administração */}

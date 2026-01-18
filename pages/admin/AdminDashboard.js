@@ -14,7 +14,7 @@ import { useData } from '../../contexts/DataContext';
 
 export default function AdminDashboard({ navigation }) {
   const { logout } = useAuth();
-  const { clubes, placares } = useData();
+  const { clubes, placares, calendario } = useData(); // ✅ Adicionado calendario
 
   const handleLogout = async () => {
     Alert.alert(
@@ -79,6 +79,15 @@ export default function AdminDashboard({ navigation }) {
           </View>
         </View>
 
+        {/* ✅ NOVA ESTATÍSTICA DO CALENDÁRIO */}
+        <View style={styles.statsContainer}>
+          <View style={[styles.statCard, styles.calendarStatCard]}>
+            <FontAwesome5 name="calendar-alt" size={28} color="#667eea" />
+            <Text style={styles.statTitle}>Jogos Agendados</Text>
+            <Text style={styles.statValue}>{calendario.length}</Text>
+          </View>
+        </View>
+
         {/* Ações rápidas */}
         <Text style={styles.sectionTitle}>Ações Rápidas</Text>
         <View style={styles.actionsContainer}>
@@ -99,6 +108,16 @@ export default function AdminDashboard({ navigation }) {
           </TouchableOpacity>
         </View>
 
+        {/* ✅ NOVO CARD DE AÇÃO DO CALENDÁRIO */}
+        <View style={styles.actionsContainer}>
+          <TouchableOpacity
+            style={[styles.actionCard, styles.calendarActionCard]}
+            onPress={() => navigation.navigate('AdminCalendario')}
+          >
+            <FontAwesome5 name="calendar-alt" size={22} color="#667eea" />
+            <Text style={styles.actionText}>Gerenciar Calendário</Text>
+          </TouchableOpacity>
+        </View>
 
       </ScrollView>
     </SafeAreaView>
@@ -153,6 +172,10 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 3,
   },
+  // ✅ CARD FULL WIDTH PARA O CALENDÁRIO
+  calendarStatCard: {
+    width: '100%',
+  },
   statTitle: {
     marginTop: 10,
     fontWeight: 'bold',
@@ -172,6 +195,7 @@ const styles = StyleSheet.create({
   actionsContainer: {
     flexDirection: 'row',
     justifyContent: 'space-around',
+    marginBottom: 15, // ✅ Espaço entre as ações
   },
   actionCard: {
     backgroundColor: '#fff',
@@ -183,6 +207,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+  },
+  // ✅ CARD FULL WIDTH PARA A AÇÃO DO CALENDÁRIO
+  calendarActionCard: {
+    width: '100%',
   },
   actionText: {
     marginTop: 5,

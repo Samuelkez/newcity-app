@@ -9,7 +9,7 @@ import { useData } from '../../contexts/DataContext';
 export default function Home() {
   const navigation = useNavigation();
   const { user } = useAuth(); // Verifica se está logado
-  const { clubes, placares } = useData();
+  const { clubes, placares, calendario } = useData(); // ✅ Adicionado calendario
 
   const handleAdminAccess = () => {
     // Se já estiver logado, vai direto pro Dashboard
@@ -74,6 +74,15 @@ export default function Home() {
               <Text style={styles.buttonText}>Ver Placar</Text>
             </TouchableOpacity>
           </View>
+
+          {/* ✅ NOVO BOTÃO DO CALENDÁRIO */}
+          <TouchableOpacity
+            style={[styles.mainButton, styles.calendarButton]}
+            onPress={() => navigation.navigate('Calendario')}
+          >
+            <FontAwesome5 name="calendar-alt" size={16} color="#fff" />
+            <Text style={styles.buttonText}>Ver Calendário</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Estatísticas */}
@@ -88,6 +97,15 @@ export default function Home() {
             <FontAwesome5 name="trophy" size={28} color="#28a745" />
             <Text style={styles.statTitle}>Jogos Realizados</Text>
             <Text style={styles.statValue}>{placares.length}</Text>
+          </View>
+        </View>
+
+        {/* ✅ NOVO CARD DE ESTATÍSTICA DO CALENDÁRIO */}
+        <View style={styles.statsContainer}>
+          <View style={[styles.statCard, styles.calendarStatCard]}>
+            <FontAwesome5 name="calendar-check" size={28} color="#667eea" />
+            <Text style={styles.statTitle}>Jogos Agendados</Text>
+            <Text style={styles.statValue}>{calendario.length}</Text>
           </View>
         </View>
       </ScrollView>
@@ -170,6 +188,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: 12,
+    marginBottom: 12, // ✅ Espaço para o botão do calendário
   },
   mainButton: {
     flexDirection: 'row',
@@ -180,6 +199,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderRadius: 12,
   },
+  // ✅ ESTILO ESPECIAL PARA O BOTÃO DO CALENDÁRIO
+  calendarButton: {
+    backgroundColor: '#5a67d8',
+    width: '100%',
+    justifyContent: 'center',
+  },
   buttonText: {
     color: '#fff',
     fontSize: 15,
@@ -189,6 +214,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: 12,
+    marginBottom: 12, // ✅ Espaço entre os cards
   },
   statCard: {
     flex: 1,
@@ -197,6 +223,10 @@ const styles = StyleSheet.create({
     padding: 16,
     alignItems: 'center',
     elevation: 2,
+  },
+  // ✅ CARD FULL WIDTH PARA O CALENDÁRIO
+  calendarStatCard: {
+    flex: 1,
   },
   statTitle: {
     fontSize: 14,
