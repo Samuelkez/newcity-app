@@ -8,15 +8,13 @@ import { useData } from '../../contexts/DataContext';
 
 export default function Home() {
   const navigation = useNavigation();
-  const { user } = useAuth(); // Verifica se está logado
-  const { clubes, placares, calendario } = useData(); // ✅ Adicionado calendario
+  const { user } = useAuth();
+  const { clubes, placares, calendario } = useData();
 
   const handleAdminAccess = () => {
-    // Se já estiver logado, vai direto pro Dashboard
     if (user) {
       navigation.navigate('AdminDashboard');
     } else {
-      // Se não estiver logado, vai pro Login
       navigation.navigate('AdminLogin');
     }
   };
@@ -57,55 +55,83 @@ export default function Home() {
             Sua fonte completa de informações sobre futebol local
           </Text>
 
-          <View style={styles.buttonGroup}>
+          {/* ✅ BOTÕES DE NAVEGAÇÃO - BEM DESTACADOS */}
+          <View style={styles.navigationSection}>
             <TouchableOpacity
-              style={styles.mainButton}
+              style={styles.navButton}
               onPress={() => navigation.navigate('Clubes')}
+              activeOpacity={0.7}
             >
-              <FontAwesome5 name="users" size={16} color="#fff" />
-              <Text style={styles.buttonText}>Ver Clubes</Text>
+              <View style={styles.navButtonContent}>
+                <FontAwesome5 name="users" size={20} color="#4c56d0" />
+                <View style={styles.navButtonTextContainer}>
+                  <Text style={styles.navButtonTitle}>Ver Clubes</Text>
+                  <Text style={styles.navButtonSubtitle}>Conheça os times</Text>
+                </View>
+              </View>
+              <FontAwesome5 name="chevron-right" size={18} color="#4c56d0" />
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={styles.mainButton}
+              style={styles.navButton}
               onPress={() => navigation.navigate('Placar')}
+              activeOpacity={0.7}
             >
-              <FontAwesome5 name="trophy" size={16} color="#fff" />
-              <Text style={styles.buttonText}>Ver Placar</Text>
+              <View style={styles.navButtonContent}>
+                <FontAwesome5 name="trophy" size={20} color="#28a745" />
+                <View style={styles.navButtonTextContainer}>
+                  <Text style={styles.navButtonTitle}>Ver Placar</Text>
+                  <Text style={styles.navButtonSubtitle}>Resultados dos jogos</Text>
+                </View>
+              </View>
+              <FontAwesome5 name="chevron-right" size={18} color="#28a745" />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.navButton}
+              onPress={() => navigation.navigate('Calendario')}
+              activeOpacity={0.7}
+            >
+              <View style={styles.navButtonContent}>
+                <FontAwesome5 name="calendar-alt" size={20} color="#667eea" />
+                <View style={styles.navButtonTextContainer}>
+                  <Text style={styles.navButtonTitle}>Ver Calendário</Text>
+                  <Text style={styles.navButtonSubtitle}>Próximos jogos</Text>
+                </View>
+              </View>
+              <FontAwesome5 name="chevron-right" size={18} color="#667eea" />
             </TouchableOpacity>
           </View>
-
-          {/* ✅ NOVO BOTÃO DO CALENDÁRIO */}
-          <TouchableOpacity
-            style={[styles.mainButton, styles.calendarButton]}
-            onPress={() => navigation.navigate('Calendario')}
-          >
-            <FontAwesome5 name="calendar-alt" size={16} color="#fff" />
-            <Text style={styles.buttonText}>Ver Calendário</Text>
-          </TouchableOpacity>
         </View>
 
-        {/* Estatísticas */}
-        <View style={styles.statsContainer}>
-          <View style={styles.statCard}>
-            <FontAwesome5 name="users" size={28} color="#007bff" />
-            <Text style={styles.statTitle}>Clubes Cadastrados</Text>
-            <Text style={styles.statValue}>{clubes.length}</Text>
-          </View>
+        {/* ✅ ESTATÍSTICAS - CLARAMENTE NÃO-CLICÁVEIS */}
+        <View style={styles.statsSection}>
+          <Text style={styles.statsSectionTitle}>📊 Estatísticas</Text>
+          
+          <View style={styles.statsGrid}>
+            <View style={styles.statItem}>
+              <View style={styles.statIconContainer}>
+                <FontAwesome5 name="users" size={24} color="#007bff" />
+              </View>
+              <Text style={styles.statNumber}>{clubes.length}</Text>
+              <Text style={styles.statLabel}>Clubes Cadastrados</Text>
+            </View>
 
-          <View style={styles.statCard}>
-            <FontAwesome5 name="trophy" size={28} color="#28a745" />
-            <Text style={styles.statTitle}>Jogos Realizados</Text>
-            <Text style={styles.statValue}>{placares.length}</Text>
-          </View>
-        </View>
+            <View style={styles.statItem}>
+              <View style={styles.statIconContainer}>
+                <FontAwesome5 name="trophy" size={24} color="#28a745" />
+              </View>
+              <Text style={styles.statNumber}>{placares.length}</Text>
+              <Text style={styles.statLabel}>Jogos Realizados</Text>
+            </View>
 
-        {/* ✅ NOVO CARD DE ESTATÍSTICA DO CALENDÁRIO */}
-        <View style={styles.statsContainer}>
-          <View style={[styles.statCard, styles.calendarStatCard]}>
-            <FontAwesome5 name="calendar-check" size={28} color="#667eea" />
-            <Text style={styles.statTitle}>Jogos Agendados</Text>
-            <Text style={styles.statValue}>{calendario.length}</Text>
+            <View style={styles.statItem}>
+              <View style={styles.statIconContainer}>
+                <FontAwesome5 name="calendar-check" size={24} color="#667eea" />
+              </View>
+              <Text style={styles.statNumber}>{calendario.length}</Text>
+              <Text style={styles.statLabel}>Jogos Agendados</Text>
+            </View>
           </View>
         </View>
       </ScrollView>
@@ -169,9 +195,6 @@ const styles = StyleSheet.create({
     height: 120,
     marginBottom: 16,
   },
-  icon: {
-    marginBottom: 8,
-  },
   welcomeTitle: {
     fontSize: 22,
     fontWeight: 'bold',
@@ -182,62 +205,88 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#e0e0e0',
     textAlign: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
   },
-  buttonGroup: {
-    flexDirection: 'row',
-    justifyContent: 'center',
+  // ✅ SEÇÃO DE NAVEGAÇÃO - BOTÕES ÓBVIOS
+  navigationSection: {
+    width: '100%',
     gap: 12,
-    marginBottom: 12, // ✅ Espaço para o botão do calendário
   },
-  mainButton: {
+  navButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: '#4c56d0',
-    paddingVertical: 10,
+    justifyContent: 'space-between',
+    backgroundColor: '#fff',
+    paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 12,
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
   },
-  // ✅ ESTILO ESPECIAL PARA O BOTÃO DO CALENDÁRIO
-  calendarButton: {
-    backgroundColor: '#5a67d8',
-    width: '100%',
-    justifyContent: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
-  },
-  statsContainer: {
+  navButtonContent: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 12,
-    marginBottom: 12, // ✅ Espaço entre os cards
-  },
-  statCard: {
-    flex: 1,
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
     alignItems: 'center',
-    elevation: 2,
+    gap: 12,
   },
-  // ✅ CARD FULL WIDTH PARA O CALENDÁRIO
-  calendarStatCard: {
-    flex: 1,
+  navButtonTextContainer: {
+    gap: 2,
   },
-  statTitle: {
-    fontSize: 14,
-    color: '#555',
-    marginTop: 6,
-    textAlign: 'center',
-  },
-  statValue: {
-    fontSize: 20,
+  navButtonTitle: {
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#333',
-    marginTop: 4,
+  },
+  navButtonSubtitle: {
+    fontSize: 13,
+    color: '#666',
+  },
+  // ✅ SEÇÃO DE ESTATÍSTICAS - CLARAMENTE INFORMATIVA
+  statsSection: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+  },
+  statsSectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  statItem: {
+    alignItems: 'center',
+    gap: 8,
+  },
+  statIconContainer: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: '#f8f9fa',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  statNumber: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  statLabel: {
+    fontSize: 11,
+    color: '#666',
+    textAlign: 'center',
+    maxWidth: 80,
   },
 });
