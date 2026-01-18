@@ -46,20 +46,29 @@ const AdminClubes = () => {
           onPress: async () => {
             setIsUploading(true);
             const uri = await pickImageFromGallery();
+            console.log('📷 [CLUBE] URI da imagem:', uri);
+            
             if (uri) {
               try {
                 const base64 = await compressAndConvertToBase64(uri, 800, 0.7);
                 const size = getBase64Size(base64);
                 
-                if (size > 1 * 1024 * 1024) { // Limite de 1MB
+                console.log('📊 [CLUBE] Tamanho:', formatBytes(size));
+                console.log('✅ [CLUBE] Base64 (100 chars):', base64.substring(0, 100));
+                
+                if (size > 1 * 1024 * 1024) {
                   Alert.alert('Erro', `Imagem muito grande (${formatBytes(size)}). Tente uma imagem menor.`);
                 } else {
                   setFormData({...formData, fotoClube: base64});
+                  console.log('✅ [CLUBE] Foto salva no formData!');
                   Alert.alert('Sucesso', 'Imagem carregada!');
                 }
               } catch (error) {
+                console.error('❌ [CLUBE] Erro ao processar:', error);
                 Alert.alert('Erro', 'Erro ao processar imagem.');
               }
+            } else {
+              console.log('❌ [CLUBE] Nenhuma URI retornada');
             }
             setIsUploading(false);
           }
@@ -69,20 +78,28 @@ const AdminClubes = () => {
           onPress: async () => {
             setIsUploading(true);
             const uri = await takePhoto();
+            console.log('📷 [CLUBE-CAM] URI:', uri);
+            
             if (uri) {
               try {
                 const base64 = await compressAndConvertToBase64(uri, 800, 0.7);
                 const size = getBase64Size(base64);
                 
+                console.log('📊 [CLUBE-CAM] Tamanho:', formatBytes(size));
+                
                 if (size > 1 * 1024 * 1024) {
                   Alert.alert('Erro', `Imagem muito grande (${formatBytes(size)}). Tente uma imagem menor.`);
                 } else {
                   setFormData({...formData, fotoClube: base64});
+                  console.log('✅ [CLUBE-CAM] Foto salva!');
                   Alert.alert('Sucesso', 'Foto tirada!');
                 }
               } catch (error) {
+                console.error('❌ [CLUBE-CAM] Erro:', error);
                 Alert.alert('Erro', 'Erro ao processar foto.');
               }
+            } else {
+              console.log('❌ [CLUBE-CAM] Nenhuma URI');
             }
             setIsUploading(false);
           }
@@ -103,20 +120,32 @@ const AdminClubes = () => {
           onPress: async () => {
             setIsUploading(true);
             const uri = await pickImageFromGallery();
+            
+            console.log('🔍 [ATLETA] URI da foto:', uri);
+            
             if (uri) {
               try {
                 const base64 = await compressAndConvertToBase64(uri, 400, 0.6);
                 const size = getBase64Size(base64);
                 
-                if (size > 500 * 1024) { // Limite de 500KB para atletas
+                console.log('📊 [ATLETA] Tamanho:', formatBytes(size));
+                console.log('✅ [ATLETA] Base64 (100 chars):', base64.substring(0, 100));
+                
+                if (size > 500 * 1024) {
                   Alert.alert('Erro', `Imagem muito grande (${formatBytes(size)}). Tente uma imagem menor.`);
                 } else {
-                  setNewAtleta({...newAtleta, foto: base64});
+                  const novoAtleta = {...newAtleta, foto: base64};
+                  setNewAtleta(novoAtleta);
+                  console.log('✅ [ATLETA] Foto salva em newAtleta!');
+                  console.log('🔍 [ATLETA] newAtleta.foto existe?', novoAtleta.foto ? 'SIM' : 'NÃO');
                   Alert.alert('Sucesso', 'Imagem carregada!');
                 }
               } catch (error) {
+                console.error('❌ [ATLETA] Erro ao processar:', error);
                 Alert.alert('Erro', 'Erro ao processar imagem.');
               }
+            } else {
+              console.log('❌ [ATLETA] Nenhuma URI retornada');
             }
             setIsUploading(false);
           }
@@ -126,20 +155,29 @@ const AdminClubes = () => {
           onPress: async () => {
             setIsUploading(true);
             const uri = await takePhoto();
+            
+            console.log('🔍 [ATLETA-CAM] URI:', uri);
+            
             if (uri) {
               try {
                 const base64 = await compressAndConvertToBase64(uri, 400, 0.6);
                 const size = getBase64Size(base64);
                 
+                console.log('📊 [ATLETA-CAM] Tamanho:', formatBytes(size));
+                
                 if (size > 500 * 1024) {
                   Alert.alert('Erro', `Imagem muito grande (${formatBytes(size)}). Tente uma imagem menor.`);
                 } else {
                   setNewAtleta({...newAtleta, foto: base64});
+                  console.log('✅ [ATLETA-CAM] Foto salva!');
                   Alert.alert('Sucesso', 'Foto tirada!');
                 }
               } catch (error) {
+                console.error('❌ [ATLETA-CAM] Erro:', error);
                 Alert.alert('Erro', 'Erro ao processar foto.');
               }
+            } else {
+              console.log('❌ [ATLETA-CAM] Nenhuma URI');
             }
             setIsUploading(false);
           }
@@ -150,15 +188,32 @@ const AdminClubes = () => {
   };
 
   const handleAddAtleta = () => {
+    console.log('🏃 ========== ADICIONANDO ATLETA ==========');
+    console.log('📋 newAtleta completo:', newAtleta);
+    console.log('📸 newAtleta.foto existe?', newAtleta.foto ? 'SIM' : 'NÃO');
+    console.log('📸 newAtleta.foto (primeiros 100):', newAtleta.foto?.substring(0, 100) || 'VAZIO');
+    
     if (!newAtleta.nome || !newAtleta.posicao) {
       Alert.alert('Erro', 'Nome e posição são obrigatórios');
       return;
     }
 
-    setFormData(prev => ({
-      ...prev,
-      atletas: [...prev.atletas, { ...newAtleta, id: Date.now() }]
-    }));
+    const atletaComId = { ...newAtleta, id: Date.now() };
+    console.log('✅ Atleta com ID criado');
+    console.log('📸 atletaComId.foto existe?', atletaComId.foto ? 'SIM' : 'NÃO');
+
+    setFormData(prev => {
+      const novoFormData = {
+        ...prev,
+        atletas: [...prev.atletas, atletaComId]
+      };
+      console.log('📋 Total de atletas agora:', novoFormData.atletas.length);
+      console.log('👤 Último atleta adicionado:', {
+        nome: atletaComId.nome,
+        temFoto: atletaComId.foto ? 'SIM' : 'NÃO'
+      });
+      return novoFormData;
+    });
 
     setNewAtleta({
       nome: '',
@@ -168,6 +223,7 @@ const AdminClubes = () => {
     });
 
     Alert.alert('Sucesso', 'Atleta adicionado!');
+    console.log('========== FIM ADICIONAR ATLETA ==========');
   };
 
   const handleRemoveAtleta = (atletaId) => {
@@ -183,33 +239,60 @@ const AdminClubes = () => {
       return;
     }
 
+    console.log('💾 ========== SALVANDO CLUBE ==========');
+    console.log('📋 Nome do clube:', formData.nome);
+    console.log('📸 Clube tem foto?', formData.fotoClube ? 'SIM' : 'NÃO');
+    console.log('👥 Total de atletas:', formData.atletas.length);
+    
+    // Verificar cada atleta
+    formData.atletas.forEach((atleta, index) => {
+      console.log(`\n👤 ATLETA ${index + 1}:`);
+      console.log(`   Nome: ${atleta.nome}`);
+      console.log(`   Posição: ${atleta.posicao}`);
+      console.log(`   Número: ${atleta.numero || 'sem número'}`);
+      console.log(`   Tem foto? ${atleta.foto ? 'SIM' : 'NÃO'}`);
+      if (atleta.foto) {
+        console.log(`   Foto (50 chars): ${atleta.foto.substring(0, 50)}...`);
+      }
+    });
+
+    console.log('\n📤 Enviando para Firestore...');
+
     try {
       if (editingClube) {
+        console.log('🔄 Modo: ATUALIZAR clube existente');
         const result = await updateClube(editingClube.id, formData);
         if (result.success) {
+          console.log('✅ Clube atualizado com sucesso!');
           Alert.alert('Sucesso', 'Clube atualizado com sucesso!');
           setEditingClube(null);
         } else {
+          console.error('❌ Erro ao atualizar:', result.error);
           Alert.alert('Erro', 'Erro ao atualizar clube. Tente novamente.');
         }
       } else {
+        console.log('➕ Modo: ADICIONAR novo clube');
         const result = await addClube(formData);
         if (result.success) {
+          console.log('✅ Clube adicionado! ID:', result.id);
           Alert.alert('Sucesso', 'Clube adicionado com sucesso!');
         } else {
+          console.error('❌ Erro ao adicionar:', result.error);
           Alert.alert('Erro', 'Erro ao adicionar clube. Tente novamente.');
         }
       }
 
       setShowForm(false);
       resetForm();
+      console.log('========== FIM SALVAR CLUBE ==========\n');
     } catch (error) {
-      console.error('Erro ao salvar clube:', error);
+      console.error('❌ ERRO CRÍTICO:', error);
       Alert.alert('Erro', 'Erro ao salvar clube. Tente novamente.');
     }
   };
 
   const handleEdit = (clube) => {
+    console.log('✏️ Editando clube:', clube.nome);
     setEditingClube(clube);
     setFormData({
       nome: clube.nome || '',
@@ -223,6 +306,7 @@ const AdminClubes = () => {
       fotoClube: clube.fotoClube || '',
       atletas: clube.atletas || []
     });
+    console.log('📋 Atletas carregados:', clube.atletas?.length || 0);
     setShowForm(true);
   };
 
@@ -447,8 +531,12 @@ const AdminClubes = () => {
                 <Text style={styles.subsectionTitle}>Atletas Cadastrados:</Text>
                 {formData.atletas.map((atleta) => (
                   <View key={atleta.id} style={styles.atletaCard}>
-                    {atleta.foto && (
+                    {atleta.foto ? (
                       <Image source={{ uri: atleta.foto }} style={styles.atletaFoto} />
+                    ) : (
+                      <View style={[styles.atletaFoto, { backgroundColor: '#f0f0f0', alignItems: 'center', justifyContent: 'center' }]}>
+                        <FontAwesome5 name="user" size={20} color="#ccc" />
+                      </View>
                     )}
                     <View style={styles.atletaInfo}>
                       <Text style={styles.atletaNome}>{atleta.nome}</Text>
@@ -478,7 +566,10 @@ const AdminClubes = () => {
                   <Image source={{ uri: newAtleta.foto }} style={styles.atletaPhotoImage} />
                   <TouchableOpacity
                     style={styles.removePhotoButton}
-                    onPress={() => setNewAtleta({...newAtleta, foto: ''})}
+                    onPress={() => {
+                      console.log('🗑️ Removendo foto do atleta');
+                      setNewAtleta({...newAtleta, foto: ''});
+                    }}
                   >
                     <FontAwesome5 name="times" size={10} color="#fff" />
                   </TouchableOpacity>
@@ -531,7 +622,9 @@ const AdminClubes = () => {
                     ) : (
                       <>
                         <FontAwesome5 name="camera" size={14} color="#667eea" />
-                        <Text style={styles.photoButtonText}>Foto</Text>
+                        <Text style={styles.photoButtonText}>
+                          {newAtleta.foto ? 'Alterar' : 'Foto'}
+                        </Text>
                       </>
                     )}
                   </TouchableOpacity>
@@ -638,374 +731,76 @@ const AdminClubes = () => {
             </Text>
           </View>
         )}
-      </View>
+        </View>
     </ScrollView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#f5f5f5',
-  },
-  header: {
-    backgroundColor: '#fff',
-    padding: 16,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-  },
-  headerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#333',
-  },
-  addButton: {
-    backgroundColor: '#667eea',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  addButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    margin: 16,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ddd',
-  },
-  searchInput: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 16,
-    marginLeft: 8,
-  },
-  formCard: {
-    backgroundColor: '#fff',
-    margin: 16,
-    padding: 16,
-    borderRadius: 12,
-    elevation: 2,
-  },
-  formTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    marginBottom: 16,
-    textAlign: 'center',
-  },
-  photoSection: {
-    marginBottom: 16,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 8,
-    color: '#333',
-  },
-  photoContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  photoPreview: {
-    position: 'relative',
-  },
-  photoImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: '#ddd',
-  },
-  removePhotoButton: {
-    position: 'absolute',
-    top: -8,
-    right: -8,
-    backgroundColor: '#dc3545',
-    borderRadius: 12,
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  photoButton: {
-    borderWidth: 1,
-    borderColor: '#667eea',
-    borderStyle: 'dashed',
-    padding: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 8,
-  },
-  photoButtonSmall: {
-    borderWidth: 1,
-    borderColor: '#667eea',
-    borderStyle: 'dashed',
-    padding: 8,
-    borderRadius: 8,
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 6,
-  },
-  photoButtonText: {
-    color: '#667eea',
-    fontWeight: '500',
-  },
-  formRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 16,
-  },
-  formField: {
-    flex: 1,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 16,
-    backgroundColor: '#f8f9fa',
-  },
-  textArea: {
-    height: 80,
-    textAlignVertical: 'top',
-  },
-  atletasSection: {
-    marginTop: 24,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 16,
-  },
-  subsectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 12,
-    color: '#333',
-  },
-  atletasList: {
-    marginBottom: 16,
-  },
-  atletaCard: {
-    backgroundColor: '#f8f9fa',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  atletaFoto: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    marginRight: 12,
-    borderWidth: 2,
-    borderColor: '#667eea',
-  },
-  atletaInfo: {
-    flex: 1,
-  },
-  atletaNome: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
-  },
-  atletaNumero: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 2,
-  },
-  atletaPosicao: {
-    fontSize: 14,
-    color: '#666',
-    marginTop: 2,
-  },
-  removeAtletaButton: {
-    padding: 8,
-  },
-  addAtletaCard: {
-    backgroundColor: '#f8f9fa',
-    padding: 16,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#ddd',
-  },
-  atletaPhotoPreview: {
-    alignSelf: 'center',
-    marginBottom: 12,
-    position: 'relative',
-  },
-  atletaPhotoImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 2,
-    borderColor: '#667eea',
-  },
-  atletaFormRow: {
-    flexDirection: 'row',
-    gap: 12,
-    marginBottom: 16,
-  },
-  addAtletaButton: {
-    backgroundColor: '#667eea',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 8,
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  addAtletaButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-  formActions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 24,
-  },
-  submitButton: {
-    flex: 1,
-    backgroundColor: '#28a745',
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  submitButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  cancelButton: {
-    flex: 1,
-    backgroundColor: '#6c757d',
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  cancelButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 16,
-  },
-  clubesContainer: {
-    padding: 16,
-  },
-  clubeCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 12,
-    elevation: 2,
-  },
-  clubeHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  clubeImage: {
-    width: 60,
-    height: 60,
-    borderRadius: 8,
-    marginRight: 12,
-  },
-  clubeInfo: {
-    flex: 1,
-  },
-  clubeName: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 4,
-  },
-  clubeNickname: {
-    fontSize: 14,
-    color: '#666',
-    fontStyle: 'italic',
-    marginBottom: 4,
-  },
-  clubeLocation: {
-    fontSize: 14,
-    color: '#666',
-  },
-  clubeActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  actionButton: {
-    padding: 8,
-    borderRadius: 6,
-    backgroundColor: '#f8f9fa',
-  },
-  clubeDetails: {
-    marginBottom: 12,
-  },
-  detailItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 4,
-  },
-  detailText: {
-    fontSize: 14,
-    color: '#666',
-  },
-  historiaContainer: {
-    backgroundColor: '#f8f9fa',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 12,
-  },
-  historiaText: {
-    fontSize: 14,
-    color: '#666',
-    lineHeight: 20,
-  },
-  estadioContainer: {
-    backgroundColor: '#e9ecef',
-    padding: 8,
-    borderRadius: 6,
-  },
-  estadioText: {
-    fontSize: 14,
-    color: '#333',
-    fontWeight: '500',
-  },
-  emptyState: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60,
-  },
-  emptyText: {
-    fontSize: 16,
-    color: '#666',
-    marginTop: 16,
-    textAlign: 'center',
-  },
+  container: { flex: 1, backgroundColor: '#f5f5f5' },
+  header: { backgroundColor: '#fff', padding: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: '#eee' },
+  headerContent: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  headerTitle: { fontSize: 20, fontWeight: 'bold', color: '#333' },
+  addButton: { backgroundColor: '#667eea', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  addButtonText: { color: '#fff', fontWeight: '600' },
+  searchContainer: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#fff', margin: 16, paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: '#ddd' },
+  searchInput: { flex: 1, paddingVertical: 12, fontSize: 16, marginLeft: 8 },
+  formCard: { backgroundColor: '#fff', margin: 16, padding: 16, borderRadius: 12, elevation: 2 },
+  formTitle: { fontSize: 18, fontWeight: 'bold', marginBottom: 16, textAlign: 'center' },
+  photoSection: { marginBottom: 16 },
+  label: { fontSize: 14, fontWeight: '600', marginBottom: 8, color: '#333' },
+  photoContainer: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  photoPreview: { position: 'relative' },
+  photoImage: { width: 80, height: 80, borderRadius: 8, borderWidth: 2, borderColor: '#ddd' },
+  removePhotoButton: { position: 'absolute', top: -8, right: -8, backgroundColor: '#dc3545', borderRadius: 12, width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  photoButton: { borderWidth: 1, borderColor: '#667eea', borderStyle: 'dashed', padding: 12, borderRadius: 8, alignItems: 'center', flexDirection: 'row', gap: 8 },
+  photoButtonSmall: { borderWidth: 1, borderColor: '#667eea', borderStyle: 'dashed', padding: 8, borderRadius: 8, alignItems: 'center', flexDirection: 'row', gap: 6 },
+  photoButtonText: { color: '#667eea', fontWeight: '500' },
+  formRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+  formField: { flex: 1 },
+  input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, fontSize: 16, backgroundColor: '#f8f9fa' },
+  textArea: { height: 80, textAlignVertical: 'top' },
+  atletasSection: { marginTop: 24, paddingTop: 16, borderTopWidth: 1, borderTopColor: '#eee' },
+  sectionTitle: { fontSize: 16, fontWeight: 'bold', marginBottom: 16 },
+  subsectionTitle: { fontSize: 14, fontWeight: '600', marginBottom: 12, color: '#333' },
+  atletasList: { marginBottom: 16 },
+  atletaCard: { backgroundColor: '#f8f9fa', padding: 12, borderRadius: 8, marginBottom: 8, flexDirection: 'row', alignItems: 'center' },
+  atletaFoto: { width: 50, height: 50, borderRadius: 25, marginRight: 12, borderWidth: 2, borderColor: '#667eea' },
+  atletaInfo: { flex: 1 },
+  atletaNome: { fontSize: 16, fontWeight: '600', color: '#333' },
+  atletaNumero: { fontSize: 14, color: '#666', marginTop: 2 },
+  atletaPosicao: { fontSize: 14, color: '#666', marginTop: 2 },
+  removeAtletaButton: { padding: 8 },
+  addAtletaCard: { backgroundColor: '#f8f9fa', padding: 16, borderRadius: 8, borderWidth: 1, borderColor: '#ddd' },
+  atletaPhotoPreview: { alignSelf: 'center', marginBottom: 12, position: 'relative' },
+  atletaPhotoImage: { width: 80, height: 80, borderRadius: 40, borderWidth: 2, borderColor: '#667eea' },
+  atletaFormRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+  addAtletaButton: { backgroundColor: '#667eea', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 8, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  addAtletaButtonText: { color: '#fff', fontWeight: '600' },
+  formActions: { flexDirection: 'row', gap: 12, marginTop: 24 },
+  submitButton: { flex: 1, backgroundColor: '#28a745', paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
+  submitButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  cancelButton: { flex: 1, backgroundColor: '#6c757d', paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
+  cancelButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },
+  clubesContainer: { padding: 16 },
+  clubeCard: { backgroundColor: '#fff', borderRadius: 12, padding: 16, marginBottom: 12, elevation: 2 },
+  clubeHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
+  clubeImage: { width: 60, height: 60, borderRadius: 8, marginRight: 12 },
+  clubeInfo: { flex: 1 },
+  clubeName: { fontSize: 18, fontWeight: 'bold', color: '#333', marginBottom: 4 },
+  clubeNickname: { fontSize: 14, color: '#666', fontStyle: 'italic', marginBottom: 4 },
+  clubeLocation: { fontSize: 14, color: '#666' },
+  clubeActions: { flexDirection: 'row', gap: 8 },
+  actionButton: { padding: 8, borderRadius: 6, backgroundColor: '#f8f9fa' },
+  clubeDetails: { marginBottom: 12 },
+  detailItem: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 },
+  detailText: { fontSize: 14, color: '#666' },
+  historiaContainer: { backgroundColor: '#f8f9fa', padding: 12, borderRadius: 8, marginBottom: 12 },
+  historiaText: { fontSize: 14, color: '#666', lineHeight: 20 },
+  estadioContainer: { backgroundColor: '#e9ecef', padding: 8, borderRadius: 6 },
+  estadioText: { fontSize: 14, color: '#333', fontWeight: '500' },
+  emptyState: { alignItems: 'center', justifyContent: 'center', paddingVertical: 60 },
+  emptyText: { fontSize: 16, color: '#666', marginTop: 16, textAlign: 'center' },
 });
 
 export default AdminClubes;
