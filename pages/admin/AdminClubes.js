@@ -30,6 +30,9 @@ const AdminClubes = () => {
     foto: ''
   });
 
+  // ✅ ESTADO PARA EDIÇÃO DE ATLETA
+  const [editingAtleta, setEditingAtleta] = useState(null);
+
   const filteredClubes = clubes.filter(clube =>
     clube.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
     clube.cidade.toLowerCase().includes(searchTerm.toLowerCase())
@@ -198,22 +201,39 @@ const AdminClubes = () => {
       return;
     }
 
-    const atletaComId = { ...newAtleta, id: Date.now() };
-    console.log('✅ Atleta com ID criado');
-    console.log('📸 atletaComId.foto existe?', atletaComId.foto ? 'SIM' : 'NÃO');
-
-    setFormData(prev => {
-      const novoFormData = {
+    // ✅ SE ESTIVER EDITANDO, ATUALIZA O ATLETA EXISTENTE
+    if (editingAtleta) {
+      setFormData(prev => ({
         ...prev,
-        atletas: [...prev.atletas, atletaComId]
-      };
-      console.log('📋 Total de atletas agora:', novoFormData.atletas.length);
-      console.log('👤 Último atleta adicionado:', {
-        nome: atletaComId.nome,
-        temFoto: atletaComId.foto ? 'SIM' : 'NÃO'
+        atletas: prev.atletas.map(atleta => 
+          atleta.id === editingAtleta.id 
+            ? { ...newAtleta, id: editingAtleta.id } 
+            : atleta
+        )
+      }));
+      Alert.alert('Sucesso', 'Atleta atualizado!');
+      setEditingAtleta(null);
+    } else {
+      // ✅ SENÃO, ADICIONA UM NOVO ATLETA
+      const atletaComId = { ...newAtleta, id: Date.now() };
+      console.log('✅ Atleta com ID criado');
+      console.log('📸 atletaComId.foto existe?', atletaComId.foto ? 'SIM' : 'NÃO');
+
+      setFormData(prev => {
+        const novoFormData = {
+          ...prev,
+          atletas: [...prev.atletas, atletaComId]
+        };
+        console.log('📋 Total de atletas agora:', novoFormData.atletas.length);
+        console.log('👤 Último atleta adicionado:', {
+          nome: atletaComId.nome,
+          temFoto: atletaComId.foto ? 'SIM' : 'NÃO'
+        });
+        return novoFormData;
       });
-      return novoFormData;
-    });
+
+      Alert.alert('Sucesso', 'Atleta adicionado!');
+    }
 
     setNewAtleta({
       nome: '',
@@ -222,15 +242,51 @@ const AdminClubes = () => {
       foto: ''
     });
 
-    Alert.alert('Sucesso', 'Atleta adicionado!');
-    console.log('========== FIM ADICIONAR ATLETA ==========');
+    console.log('========== FIM ADICIONAR/EDITAR ATLETA ==========');
+  };
+
+  // ✅ FUNÇÃO PARA EDITAR ATLETA
+  const handleEditAtleta = (atleta) => {
+    console.log('✏️ Editando atleta:', atleta.nome);
+    setEditingAtleta(atleta);
+    setNewAtleta({
+      nome: atleta.nome,
+      posicao: atleta.posicao,
+      numero: atleta.numero || '',
+      foto: atleta.foto || ''
+    });
+  };
+
+  // ✅ FUNÇÃO PARA CANCELAR EDIÇÃO DE ATLETA
+  const handleCancelEditAtleta = () => {
+    setEditingAtleta(null);
+    setNewAtleta({
+      nome: '',
+      posicao: '',
+      numero: '',
+      foto: ''
+    });
   };
 
   const handleRemoveAtleta = (atletaId) => {
-    setFormData(prev => ({
-      ...prev,
-      atletas: prev.atletas.filter(atleta => atleta.id !== atletaId)
-    }));
+    Alert.alert(
+      'Confirmar Exclusão',
+      'Tem certeza que deseja remover este atleta?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Remover',
+          onPress: () => {
+            setFormData(prev => ({
+              ...prev,
+              atletas: prev.atletas.filter(atleta => atleta.id !== atletaId)
+            }));
+            Alert.alert('Sucesso', 'Atleta removido!');
+          },
+          style: 'destructive'
+        }
+      ]
+    );
   };
 
   const handleSubmit = async () => {
@@ -356,6 +412,7 @@ const AdminClubes = () => {
       numero: '',
       foto: ''
     });
+    setEditingAtleta(null);
   };
 
   const handleCancel = () => {
@@ -545,20 +602,42 @@ const AdminClubes = () => {
                       )}
                       <Text style={styles.atletaPosicao}>{atleta.posicao}</Text>
                     </View>
-                    <TouchableOpacity
-                      style={styles.removeAtletaButton}
-                      onPress={() => handleRemoveAtleta(atleta.id)}
-                    >
-                      <FontAwesome5 name="times" size={16} color="#dc3545" />
-                    </TouchableOpacity>
+                    <View style={styles.atletaActions}>
+                      {/* ✅ BOTÃO DE EDITAR ATLETA */}
+                      <TouchableOpacity
+                        style={styles.editAtletaButton}
+                        onPress={() => handleEditAtleta(atleta)}
+                      >
+                        <FontAwesome5 name="edit" size={14} color="#007bff" />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={styles.removeAtletaButton}
+                        onPress={() => handleRemoveAtleta(atleta.id)}
+                      >
+                        <FontAwesome5 name="trash" size={14} color="#dc3545" />
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 ))}
               </View>
             )}
 
-            {/* Formulário para adicionar novo atleta */}
+            {/* Formulário para adicionar/editar atleta */}
             <View style={styles.addAtletaCard}>
-              <Text style={styles.subsectionTitle}>Adicionar Novo Atleta</Text>
+              {/* ✅ INDICADOR DE MODO EDIÇÃO */}
+              {editingAtleta && (
+                <View style={styles.editingBanner}>
+                  <FontAwesome5 name="edit" size={14} color="#007bff" />
+                  <Text style={styles.editingText}>Editando: {editingAtleta.nome}</Text>
+                  <TouchableOpacity onPress={handleCancelEditAtleta}>
+                    <FontAwesome5 name="times-circle" size={16} color="#dc3545" />
+                  </TouchableOpacity>
+                </View>
+              )}
+              
+              <Text style={styles.subsectionTitle}>
+                {editingAtleta ? 'Editar Atleta' : 'Adicionar Novo Atleta'}
+              </Text>
               
               {/* Foto do Atleta */}
               {newAtleta.foto && (
@@ -631,13 +710,28 @@ const AdminClubes = () => {
                 </View>
               </View>
               
-              <TouchableOpacity
-                style={styles.addAtletaButton}
-                onPress={handleAddAtleta}
-              >
-                <FontAwesome5 name="user-plus" size={16} color="#fff" />
-                <Text style={styles.addAtletaButtonText}>Adicionar Atleta</Text>
-              </TouchableOpacity>
+              <View style={styles.atletaFormActions}>
+                <TouchableOpacity
+                  style={styles.addAtletaButton}
+                  onPress={handleAddAtleta}
+                >
+                  <FontAwesome5 name={editingAtleta ? "check" : "user-plus"} size={16} color="#fff" />
+                  <Text style={styles.addAtletaButtonText}>
+                    {editingAtleta ? 'Salvar Alterações' : 'Adicionar Atleta'}
+                  </Text>
+                </TouchableOpacity>
+                
+                {/* ✅ BOTÃO CANCELAR EDIÇÃO */}
+                {editingAtleta && (
+                  <TouchableOpacity
+                    style={styles.cancelAtletaButton}
+                    onPress={handleCancelEditAtleta}
+                  >
+                    <FontAwesome5 name="times" size={16} color="#fff" />
+                    <Text style={styles.cancelAtletaButtonText}>Cancelar</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
           </View>
           
@@ -654,9 +748,10 @@ const AdminClubes = () => {
         </View>
       )}
 
-      {/* Clubes List */}
-      <View style={styles.clubesContainer}>
-        {filteredClubes.length > 0 ? (
+      {/* Clubes List - ✅ SÓ MOSTRA SE NÃO ESTIVER NO FORMULÁRIO */}
+      {!showForm && (
+        <View style={styles.clubesContainer}>
+          {filteredClubes.length > 0 ? (
           filteredClubes.map((clube) => (
             <View key={clube.id} style={styles.clubeCard}>
               <View style={styles.clubeHeader}>
@@ -732,6 +827,7 @@ const AdminClubes = () => {
           </View>
         )}
         </View>
+      )}
     </ScrollView>
   );
 };
@@ -770,13 +866,37 @@ const styles = StyleSheet.create({
   atletaNome: { fontSize: 16, fontWeight: '600', color: '#333' },
   atletaNumero: { fontSize: 14, color: '#666', marginTop: 2 },
   atletaPosicao: { fontSize: 14, color: '#666', marginTop: 2 },
-  removeAtletaButton: { padding: 8 },
+  // ✅ ESTILOS DOS BOTÕES DE AÇÃO DO ATLETA
+  atletaActions: { flexDirection: 'row', gap: 8 },
+  editAtletaButton: { padding: 8, backgroundColor: '#e3f2fd', borderRadius: 6 },
+  removeAtletaButton: { padding: 8, backgroundColor: '#ffebee', borderRadius: 6 },
   addAtletaCard: { backgroundColor: '#f8f9fa', padding: 16, borderRadius: 8, borderWidth: 1, borderColor: '#ddd' },
+  // ✅ BANNER DE EDIÇÃO
+  editingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#e3f2fd',
+    padding: 10,
+    borderRadius: 6,
+    marginBottom: 12,
+  },
+  editingText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#007bff',
+  },
   atletaPhotoPreview: { alignSelf: 'center', marginBottom: 12, position: 'relative' },
   atletaPhotoImage: { width: 80, height: 80, borderRadius: 40, borderWidth: 2, borderColor: '#667eea' },
   atletaFormRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
+  // ✅ CONTAINER DOS BOTÕES DO ATLETA
+  atletaFormActions: { gap: 10 },
   addAtletaButton: { backgroundColor: '#667eea', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 8, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 },
   addAtletaButtonText: { color: '#fff', fontWeight: '600' },
+  // ✅ BOTÃO CANCELAR EDIÇÃO
+  cancelAtletaButton: { backgroundColor: '#6c757d', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 8, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  cancelAtletaButtonText: { color: '#fff', fontWeight: '600' },
   formActions: { flexDirection: 'row', gap: 12, marginTop: 24 },
   submitButton: { flex: 1, backgroundColor: '#28a745', paddingVertical: 12, borderRadius: 8, alignItems: 'center' },
   submitButtonText: { color: '#fff', fontWeight: '600', fontSize: 16 },

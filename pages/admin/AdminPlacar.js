@@ -471,15 +471,18 @@ const AdminPlacar = () => {
         </TouchableOpacity>
       </View>
 
-      <View style={styles.searchContainer}>
-        <FontAwesome5 name="search" size={20} color="#666" />
-        <TextInput
-          style={styles.searchInput}
-          placeholder="Buscar placares..."
-          value={searchTerm}
-          onChangeText={setSearchTerm}
-        />
-      </View>
+      {/* ✅ SÓ MOSTRA SEARCH BAR SE NÃO ESTIVER NO FORMULÁRIO */}
+      {!showForm && (
+        <View style={styles.searchContainer}>
+          <FontAwesome5 name="search" size={20} color="#666" />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Buscar placares..."
+            value={searchTerm}
+            onChangeText={setSearchTerm}
+          />
+        </View>
+      )}
 
       {showForm && (
         <View style={styles.formCard}>
@@ -853,97 +856,99 @@ const AdminPlacar = () => {
         </View>
       )}
 
-      {/* Lista de Placares */}
-      <View style={styles.placaresContainer}>
-        {filteredPlacares.length > 0 ? (
-          filteredPlacares.map((placar) => (
-            <View key={placar.id} style={[styles.placarCard, { borderLeftColor: getStatusColor(placar.status) }]}>
-              <View style={styles.placarHeader}>
-                <View style={styles.teamsContainer}>
-                  <View style={styles.team}>
-                    <Text style={styles.teamName}>{placar.timeCasa}</Text>
-                    <Text style={[styles.score, { color: getStatusColor(placar.status) }]}>
-                      {placar.golsCasa || '0'}
-                    </Text>
-                  </View>
-                  
-                  <View style={styles.vsContainer}>
-                    <Text style={styles.vs}>VS</Text>
-                    <View style={[styles.statusBadge, { backgroundColor: getStatusColor(placar.status) }]}>
-                      <Text style={styles.statusBadgeText}>{getStatusText(placar.status)}</Text>
+      {/* ✅ Lista de Placares - SÓ MOSTRA SE NÃO ESTIVER NO FORMULÁRIO */}
+      {!showForm && (
+        <View style={styles.placaresContainer}>
+          {filteredPlacares.length > 0 ? (
+            filteredPlacares.map((placar) => (
+              <View key={placar.id} style={[styles.placarCard, { borderLeftColor: getStatusColor(placar.status) }]}>
+                <View style={styles.placarHeader}>
+                  <View style={styles.teamsContainer}>
+                    <View style={styles.team}>
+                      <Text style={styles.teamName}>{placar.timeCasa}</Text>
+                      <Text style={[styles.score, { color: getStatusColor(placar.status) }]}>
+                        {placar.golsCasa || '0'}
+                      </Text>
+                    </View>
+                    
+                    <View style={styles.vsContainer}>
+                      <Text style={styles.vs}>VS</Text>
+                      <View style={[styles.statusBadge, { backgroundColor: getStatusColor(placar.status) }]}>
+                        <Text style={styles.statusBadgeText}>{getStatusText(placar.status)}</Text>
+                      </View>
+                    </View>
+                    
+                    <View style={styles.team}>
+                      <Text style={styles.teamName}>{placar.timeVisitante}</Text>
+                      <Text style={[styles.score, { color: getStatusColor(placar.status) }]}>
+                        {placar.golsVisitante || '0'}
+                      </Text>
                     </View>
                   </View>
-                  
-                  <View style={styles.team}>
-                    <Text style={styles.teamName}>{placar.timeVisitante}</Text>
-                    <Text style={[styles.score, { color: getStatusColor(placar.status) }]}>
-                      {placar.golsVisitante || '0'}
-                    </Text>
+
+                  <View style={styles.placarActions}>
+                    <TouchableOpacity style={styles.actionButton} onPress={() => handleEdit(placar)}>
+                      <FontAwesome5 name="edit" size={16} color="#007bff" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={styles.actionButton}
+                      onPress={() => handleDelete(placar.id, placar.timeCasa, placar.timeVisitante)}
+                    >
+                      <FontAwesome5 name="trash" size={16} color="#dc3545" />
+                    </TouchableOpacity>
                   </View>
                 </View>
 
-                <View style={styles.placarActions}>
-                  <TouchableOpacity style={styles.actionButton} onPress={() => handleEdit(placar)}>
-                    <FontAwesome5 name="edit" size={16} color="#007bff" />
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.actionButton}
-                    onPress={() => handleDelete(placar.id, placar.timeCasa, placar.timeVisitante)}
-                  >
-                    <FontAwesome5 name="trash" size={16} color="#dc3545" />
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <View style={styles.gameInfo}>
-                {placar.competicao && <Text style={styles.competition}>{placar.competicao}</Text>}
-                <View style={styles.gameDetails}>
-                  <View style={styles.detailItem}>
-                    <FontAwesome5 name="calendar-alt" size={14} color="#666" />
-                    <Text style={styles.detailText}>{placar.data}</Text>
-                  </View>
-                  {placar.horario && (
+                <View style={styles.gameInfo}>
+                  {placar.competicao && <Text style={styles.competition}>{placar.competicao}</Text>}
+                  <View style={styles.gameDetails}>
                     <View style={styles.detailItem}>
-                      <FontAwesome5 name="clock" size={14} color="#666" />
-                      <Text style={styles.detailText}>{placar.horario}</Text>
+                      <FontAwesome5 name="calendar-alt" size={14} color="#666" />
+                      <Text style={styles.detailText}>{placar.data}</Text>
                     </View>
-                  )}
-                  {placar.local && (
-                    <View style={styles.detailItem}>
-                      <FontAwesome5 name="map-marker-alt" size={14} color="#666" />
-                      <Text style={styles.detailText}>{placar.local}</Text>
-                    </View>
-                  )}
-                </View>
-
-                {(placar.videoUrl || placar.gols?.length > 0) && (
-                  <View style={styles.advancedIndicators}>
-                    {placar.videoUrl && (
-                      <View style={styles.indicator}>
-                        <FontAwesome5 name="video" size={12} color="#dc3545" />
-                        <Text style={styles.indicatorText}>Vídeo</Text>
+                    {placar.horario && (
+                      <View style={styles.detailItem}>
+                        <FontAwesome5 name="clock" size={14} color="#666" />
+                        <Text style={styles.detailText}>{placar.horario}</Text>
                       </View>
                     )}
-                    {placar.gols && placar.gols.length > 0 && (
-                      <View style={styles.indicator}>
-                        <FontAwesome5 name="futbol" size={12} color="#28a745" />
-                        <Text style={styles.indicatorText}>{placar.gols.length} gols</Text>
+                    {placar.local && (
+                      <View style={styles.detailItem}>
+                        <FontAwesome5 name="map-marker-alt" size={14} color="#666" />
+                        <Text style={styles.detailText}>{placar.local}</Text>
                       </View>
                     )}
                   </View>
-                )}
+
+                  {(placar.videoUrl || placar.gols?.length > 0) && (
+                    <View style={styles.advancedIndicators}>
+                      {placar.videoUrl && (
+                        <View style={styles.indicator}>
+                          <FontAwesome5 name="video" size={12} color="#dc3545" />
+                          <Text style={styles.indicatorText}>Vídeo</Text>
+                        </View>
+                      )}
+                      {placar.gols && placar.gols.length > 0 && (
+                        <View style={styles.indicator}>
+                          <FontAwesome5 name="futbol" size={12} color="#28a745" />
+                          <Text style={styles.indicatorText}>{placar.gols.length} gols</Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
+                </View>
               </View>
+            ))
+          ) : (
+            <View style={styles.emptyState}>
+              <FontAwesome5 name="trophy" size={48} color="#ccc" />
+              <Text style={styles.emptyText}>
+                {searchTerm ? 'Nenhum placar encontrado' : 'Nenhum placar cadastrado'}
+              </Text>
             </View>
-          ))
-        ) : (
-          <View style={styles.emptyState}>
-            <FontAwesome5 name="trophy" size={48} color="#ccc" />
-            <Text style={styles.emptyText}>
-              {searchTerm ? 'Nenhum placar encontrado' : 'Nenhum placar cadastrado'}
-            </Text>
-          </View>
-        )}
-      </View>
+          )}
+        </View>
+      )}
 
       {/* Modais */}
       <ClubeSelectModal
