@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator } from 'react-native';
 import { useData } from '../../contexts/DataContext';
 import { FontAwesome5 } from '@expo/vector-icons';
@@ -6,6 +6,7 @@ import { pickImageFromGallery, takePhoto, compressAndConvertToBase64, getBase64S
 
 const AdminClubes = () => {
   const { clubes, addClube, updateClube, deleteClube } = useData();
+  const scrollViewRef = useRef(null); // ✅ REF PARA O SCROLLVIEW
   const [searchTerm, setSearchTerm] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingClube, setEditingClube] = useState(null);
@@ -245,7 +246,7 @@ const AdminClubes = () => {
     console.log('========== FIM ADICIONAR/EDITAR ATLETA ==========');
   };
 
-  // ✅ FUNÇÃO PARA EDITAR ATLETA
+  // ✅ FUNÇÃO PARA EDITAR ATLETA COM SCROLL AUTOMÁTICO
   const handleEditAtleta = (atleta) => {
     console.log('✏️ Editando atleta:', atleta.nome);
     setEditingAtleta(atleta);
@@ -255,6 +256,11 @@ const AdminClubes = () => {
       numero: atleta.numero || '',
       foto: atleta.foto || ''
     });
+    
+    // ✅ ROLA PARA O FORMULÁRIO APÓS 100ms
+    setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: true });
+    }, 100);
   };
 
   // ✅ FUNÇÃO PARA CANCELAR EDIÇÃO DE ATLETA
@@ -422,7 +428,7 @@ const AdminClubes = () => {
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView ref={scrollViewRef} style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerContent}>
