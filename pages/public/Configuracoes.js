@@ -195,22 +195,33 @@ export default function Configuracoes({ navigation }) {
             <Text style={styles.sectionTitle}>Notificações</Text>
           </View>
 
-          {/* Desativar Todas */}
+          {/* Ativar/Desativar Todas - CORRIGIDO ✅ */}
           <View style={styles.settingCard}>
             <View style={styles.settingContent}>
               <View style={styles.settingIcon}>
-                <FontAwesome5 name="bell-slash" size={20} color="#dc3545" />
+                <FontAwesome5 
+                  name={preferencias.todas ? "bell" : "bell-slash"} 
+                  size={20} 
+                  color={preferencias.todas ? "#28a745" : "#dc3545"} 
+                />
               </View>
               <View style={styles.settingTextContainer}>
-                <Text style={styles.settingTitle}>Desativar Todas</Text>
-                <Text style={styles.settingSubtitle}>Não receber nenhuma notificação</Text>
+                <Text style={styles.settingTitle}>
+                  {preferencias.todas ? "Notificações Ativas" : "Notificações Desativadas"}
+                </Text>
+                <Text style={styles.settingSubtitle}>
+                  {preferencias.todas 
+                    ? "Você está recebendo notificações" 
+                    : "Nenhuma notificação será enviada"
+                  }
+                </Text>
               </View>
             </View>
             <Switch
-              value={!preferencias.todas}
+              value={preferencias.todas}
               onValueChange={() => handleToggle('todas')}
-              trackColor={{ false: '#ccc', true: '#dc3545' }}
-              thumbColor={!preferencias.todas ? '#dc3545' : '#f4f3f4'}
+              trackColor={{ false: '#dc3545', true: '#28a745' }}
+              thumbColor={preferencias.todas ? '#28a745' : '#dc3545'}
             />
           </View>
 
