@@ -95,7 +95,11 @@ export default function Configuracoes({ navigation }) {
     try {
       const dados = await AsyncStorage.getItem(PREFERENCIAS_KEY);
       if (dados) {
-        setPreferencias(JSON.parse(dados));
+        const prefsCarregadas = JSON.parse(dados);
+        console.log('📂 Preferências carregadas do AsyncStorage:', prefsCarregadas);
+        setPreferencias(prefsCarregadas);
+      } else {
+        console.log('📂 Nenhuma preferência salva, usando padrão');
       }
     } catch (error) {
       console.error('Erro ao carregar preferências:', error);
@@ -104,28 +108,43 @@ export default function Configuracoes({ navigation }) {
 
   const salvarPreferencias = async (novasPreferencias) => {
     try {
+      console.log('💾 Salvando preferências:', novasPreferencias);
+      
       // Salvar localmente
       await AsyncStorage.setItem(PREFERENCIAS_KEY, JSON.stringify(novasPreferencias));
+      console.log('✅ Preferências salvas no AsyncStorage!');
+      
+      // Atualizar estado
       setPreferencias(novasPreferencias);
+      console.log('✅ Estado atualizado!');
 
       // ✅ Sincronizar com Firestore
       if (pushToken) {
         await updateNotificationPreferences(pushToken, novasPreferencias);
         console.log('✅ Preferências sincronizadas com Firestore!');
+      } else {
+        console.log('⚠️ Push token não encontrado, não foi possível sincronizar com Firestore');
       }
     } catch (error) {
-      console.error('Erro ao salvar preferências:', error);
+      console.error('❌ Erro ao salvar preferências:', error);
     }
   };
 
   const handleToggle = (chave) => {
+    console.log('\n🔵 ========== TOGGLE INICIADO ==========');
+    console.log('🔑 Chave clicada:', chave);
+    console.log('📊 Estado ANTES:', JSON.stringify(preferencias, null, 2));
+    
     const novasPreferencias = {
       ...preferencias,
       [chave]: !preferencias[chave]
     };
 
+    console.log('📊 Estado INTERMEDIÁRIO:', JSON.stringify(novasPreferencias, null, 2));
+
     // Se desligar "todas", desliga tudo
     if (chave === 'todas' && !novasPreferencias.todas) {
+      console.log('🔴 Desligando TODAS as notificações');
       novasPreferencias.placares = false;
       novasPreferencias.jogos_1dia = false;
       novasPreferencias.jogos_1hora = false;
@@ -136,6 +155,7 @@ export default function Configuracoes({ navigation }) {
 
     // Se ligar qualquer uma, liga "todas"
     if (chave !== 'todas' && novasPreferencias[chave]) {
+      console.log('🟢 Ligando notificação individual, ativando "todas"');
       novasPreferencias.todas = true;
     }
 
@@ -148,11 +168,17 @@ export default function Configuracoes({ navigation }) {
       !novasPreferencias.atletas &&
       !novasPreferencias.patrocinadores
     ) {
+      console.log('🔴 Todas individuais OFF, desligando "todas"');
       novasPreferencias.todas = false;
     }
 
+    console.log('📊 Estado FINAL:', JSON.stringify(novasPreferencias, null, 2));
+    console.log('🟢 ========== TOGGLE FINALIZADO ==========\n');
+    
     salvarPreferencias(novasPreferencias);
   };
+
+  console.log('🎨 RENDERIZANDO TELA - Estado atual:', JSON.stringify(preferencias, null, 2));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f5f5' }}>
@@ -219,7 +245,10 @@ export default function Configuracoes({ navigation }) {
             </View>
             <Switch
               value={preferencias.todas}
-              onValueChange={() => handleToggle('todas')}
+              onValueChange={() => {
+                console.log('🔘 Switch "todas" clicado! Valor atual:', preferencias.todas);
+                handleToggle('todas');
+              }}
               trackColor={{ false: '#dc3545', true: '#28a745' }}
               thumbColor={preferencias.todas ? '#28a745' : '#dc3545'}
             />
