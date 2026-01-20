@@ -12,7 +12,8 @@ import Clubes from "./pages/public/Clubes";
 import ClubeDetalhes from "./pages/public/ClubeDetalhes";
 import Placar from "./pages/public/Placar";
 import JogoDetalhes from "./pages/public/JogoDetalhes";
-import Calendario from "./pages/public/Calendario"; // ✅ NOVA IMPORTAÇÃO
+import Calendario from "./pages/public/Calendario";
+import Configuracoes from "./pages/public/Configuracoes"; // ✅ NOVA IMPORTAÇÃO
 
 // Telas Admin
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -67,6 +68,13 @@ export default function App() {
               name="Calendario"
               component={Calendario}
               options={{ title: "Calendário de Jogos" }}
+            />
+
+            {/* ✅ NOVA ROTA DE CONFIGURAÇÕES */}
+            <Stack.Screen
+              name="Configuracoes"
+              component={Configuracoes}
+              options={{ title: "Configurações" }}
             />
 
             {/* Telas de administração */}

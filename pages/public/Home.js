@@ -42,15 +42,25 @@ export default function Home() {
             />
             <Text style={styles.headerTitle}>NewCity</Text>
           </View>
-          <TouchableOpacity
-            style={styles.adminButton}
-            onPress={handleAdminAccess}
-          >
-            <FontAwesome5 name="user-shield" size={16} color="#fff" />
-            <Text style={styles.adminButtonText}>
-              {user ? 'Dashboard' : 'Admin'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.headerRight}>
+            {/* ✅ BOTÃO DE CONFIGURAÇÕES */}
+            <TouchableOpacity
+              style={styles.configButton}
+              onPress={() => navigation.navigate('Configuracoes')}
+            >
+              <FontAwesome5 name="cog" size={18} color="#fff" />
+            </TouchableOpacity>
+            
+            <TouchableOpacity
+              style={styles.adminButton}
+              onPress={handleAdminAccess}
+            >
+              <FontAwesome5 name="user-shield" size={16} color="#fff" />
+              <Text style={styles.adminButtonText}>
+                {user ? 'Dashboard' : 'Admin'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Seção de boas-vindas */}
@@ -213,6 +223,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   headerLogo: {
     width: 40,
     height: 40,
@@ -221,6 +236,12 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 20,
     fontWeight: 'bold',
+  },
+  configButton: {
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
   },
   adminButton: {
     flexDirection: 'row',
