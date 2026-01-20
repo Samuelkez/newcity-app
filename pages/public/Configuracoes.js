@@ -294,7 +294,7 @@ export default function Configuracoes({ navigation }) {
             <Text style={styles.aboutDeveloper}>👨‍💻 Desenvolvido por Samuel</Text>
             <Text style={styles.aboutDescription}>
               Aplicativo oficial do NewCity F.C. para acompanhar resultados, 
-              calendário de jogos e novidades do time.
+              calendário e novidade de jogos da região.
             </Text>
           </View>
         </View>
