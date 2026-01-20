@@ -20,6 +20,7 @@ import Login from "./pages/admin/AdminLogin";
 import AdminClubes from "./pages/admin/AdminClubes";
 import AdminCalendario from "./pages/admin/AdminCalendario";
 import AdminPlacar from "./pages/admin/AdminPlacar";
+import AdminPatrocinadores from "./pages/admin/AdminPatrocinadores"; // ✅ NOVA IMPORTAÇÃO
 
 const Stack = createStackNavigator();
 
@@ -97,6 +98,13 @@ export default function App() {
               name="AdminPlacar"
               component={AdminPlacar}
               options={{ title: "Gerenciar Placares" }}
+            />
+
+            {/* ✅ NOVA ROTA DE PATROCINADORES */}
+            <Stack.Screen
+              name="AdminPatrocinadores"
+              component={AdminPatrocinadores}
+              options={{ title: "Gerenciar Patrocinadores" }}
             />
 
           </Stack.Navigator>

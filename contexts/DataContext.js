@@ -17,6 +17,7 @@ export const DataProvider = ({ children }) => {
   const [clubes, setClubes] = useState([]);
   const [placares, setPlacares] = useState([]);
   const [calendario, setCalendario] = useState([]);
+  const [patrocinadores, setPatrocinadores] = useState([]); // ✅ NOVO ESTADO
   const [loading, setLoading] = useState(true);
 
   // Carregar dados do Firestore na inicialização
@@ -51,6 +52,14 @@ export const DataProvider = ({ children }) => {
         ...doc.data()
       }));
       setCalendario(calendarioData);
+
+      // ✅ CARREGAR PATROCINADORES
+      const patrocinadoresSnapshot = await getDocs(collection(db, 'patrocinadores'));
+      const patrocinadoresData = patrocinadoresSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data()
+      }));
+      setPatrocinadores(patrocinadoresData);
 
       console.log('Dados carregados do Firestore com sucesso!');
     } catch (error) {
@@ -204,6 +213,54 @@ export const DataProvider = ({ children }) => {
     }
   };
 
+  // ========== ✅ FUNÇÕES PARA PATROCINADORES ==========
+  const addPatrocinador = async (patrocinador) => {
+    try {
+      const newPatrocinador = {
+        ...patrocinador,
+        createdAt: new Date().toISOString()
+      };
+      
+      const docRef = await addDoc(collection(db, 'patrocinadores'), newPatrocinador);
+      
+      setPatrocinadores(prev => [...prev, { id: docRef.id, ...newPatrocinador }]);
+      console.log('Patrocinador adicionado com sucesso!');
+      return { success: true, id: docRef.id };
+    } catch (error) {
+      console.error('Erro ao adicionar patrocinador:', error);
+      return { success: false, error };
+    }
+  };
+
+  const updatePatrocinador = async (id, updatedPatrocinador) => {
+    try {
+      const patrocinadorRef = doc(db, 'patrocinadores', id);
+      await updateDoc(patrocinadorRef, updatedPatrocinador);
+      
+      setPatrocinadores(prev => prev.map(patrocinador => 
+        patrocinador.id === id ? { ...patrocinador, ...updatedPatrocinador } : patrocinador
+      ));
+      console.log('Patrocinador atualizado com sucesso!');
+      return { success: true };
+    } catch (error) {
+      console.error('Erro ao atualizar patrocinador:', error);
+      return { success: false, error };
+    }
+  };
+
+  const deletePatrocinador = async (id) => {
+    try {
+      await deleteDoc(doc(db, 'patrocinadores', id));
+      
+      setPatrocinadores(prev => prev.filter(patrocinador => patrocinador.id !== id));
+      console.log('Patrocinador deletado com sucesso!');
+      return { success: true };
+    } catch (error) {
+      console.error('Erro ao deletar patrocinador:', error);
+      return { success: false, error };
+    }
+  };
+
   // Função para recarregar dados
   const refreshData = async () => {
     await loadAllData();
@@ -213,6 +270,7 @@ export const DataProvider = ({ children }) => {
     clubes,
     placares,
     calendario,
+    patrocinadores, // ✅ NOVO
     loading,
     addClube,
     updateClube,
@@ -223,6 +281,9 @@ export const DataProvider = ({ children }) => {
     addJogo,
     updateJogo,
     deleteJogo,
+    addPatrocinador, // ✅ NOVO
+    updatePatrocinador, // ✅ NOVO
+    deletePatrocinador, // ✅ NOVO
     refreshData
   };
 

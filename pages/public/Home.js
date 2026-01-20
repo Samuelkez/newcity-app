@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, Linking } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome5 } from '@expo/vector-icons';
@@ -9,13 +9,23 @@ import { useData } from '../../contexts/DataContext';
 export default function Home() {
   const navigation = useNavigation();
   const { user } = useAuth();
-  const { clubes, placares, calendario } = useData();
+  const { clubes, placares, calendario, patrocinadores } = useData();
 
   const handleAdminAccess = () => {
     if (user) {
       navigation.navigate('AdminDashboard');
     } else {
       navigation.navigate('AdminLogin');
+    }
+  };
+
+  // ✅ FUNÇÃO PARA ABRIR LINKS DOS PATROCINADORES
+  const handleOpenLink = (link) => {
+    if (link) {
+      const url = link.startsWith('http') ? link : `https://${link}`;
+      Linking.openURL(url).catch(() => {
+        console.log('Erro ao abrir link');
+      });
     }
   };
 
@@ -134,6 +144,49 @@ export default function Home() {
             </View>
           </View>
         </View>
+
+        {/* ✅ SEÇÃO DE PATROCINADORES */}
+        {patrocinadores.length > 0 && (
+          <View style={styles.patrocinadoresSection}>
+            <Text style={styles.patrocinadoresSectionTitle}>🤝 Nossos Patrocinadores</Text>
+            
+            <ScrollView 
+              horizontal 
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.patrocinadoresScroll}
+            >
+              {patrocinadores.map((patrocinador) => (
+                <TouchableOpacity
+                  key={patrocinador.id}
+                  style={styles.patrocinadorCard}
+                  onPress={() => handleOpenLink(patrocinador.link)}
+                  activeOpacity={0.7}
+                  disabled={!patrocinador.link}
+                >
+                  {patrocinador.logo ? (
+                    <Image 
+                      source={{ uri: patrocinador.logo }} 
+                      style={styles.patrocinadorLogo}
+                      resizeMode="contain"
+                    />
+                  ) : (
+                    <View style={styles.patrocinadorLogoPlaceholder}>
+                      <FontAwesome5 name="handshake" size={24} color="#ccc" />
+                    </View>
+                  )}
+                  <Text style={styles.patrocinadorNome} numberOfLines={2}>
+                    {patrocinador.nome}
+                  </Text>
+                  {patrocinador.link && (
+                    <View style={styles.patrocinadorLinkBadge}>
+                      <FontAwesome5 name="external-link-alt" size={10} color="#667eea" />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -288,5 +341,75 @@ const styles = StyleSheet.create({
     color: '#666',
     textAlign: 'center',
     maxWidth: 80,
+  },
+  // ✅ SEÇÃO DE PATROCINADORES
+  patrocinadoresSection: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    marginTop: 16,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 2,
+  },
+  patrocinadoresSectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 16,
+    textAlign: 'center',
+  },
+  patrocinadoresScroll: {
+    gap: 16,
+    paddingHorizontal: 4,
+  },
+  patrocinadorCard: {
+    width: 120,
+    height: 140,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 2,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    position: 'relative',
+  },
+  patrocinadorLogo: {
+    width: 80,
+    height: 80,
+    marginBottom: 8,
+    borderRadius: 8,
+  },
+  patrocinadorLogoPlaceholder: {
+    width: 80,
+    height: 80,
+    marginBottom: 8,
+    borderRadius: 8,
+    backgroundColor: '#e9ecef',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  patrocinadorNome: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#333',
+    textAlign: 'center',
+  },
+  patrocinadorLinkBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: '#e3f2fd',
+    borderRadius: 12,
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

@@ -14,7 +14,7 @@ import { useData } from '../../contexts/DataContext';
 
 export default function AdminDashboard({ navigation }) {
   const { logout } = useAuth();
-  const { clubes, placares, calendario } = useData();
+  const { clubes, placares, calendario, patrocinadores } = useData();
 
   const handleLogout = async () => {
     Alert.alert(
@@ -147,6 +147,24 @@ export default function AdminDashboard({ navigation }) {
               </View>
             </View>
             <FontAwesome5 name="chevron-right" size={18} color="#667eea" />
+          </TouchableOpacity>
+
+          {/* ✅ NOVO BOTÃO DE PATROCINADORES */}
+          <TouchableOpacity
+            style={styles.actionButton}
+            onPress={() => navigation.navigate('AdminPatrocinadores')}
+            activeOpacity={0.7}
+          >
+            <View style={styles.actionButtonContent}>
+              <View style={[styles.actionIconContainer, { backgroundColor: '#fff3e0' }]}>
+                <FontAwesome5 name="handshake" size={22} color="#ff9800" />
+              </View>
+              <View style={styles.actionTextContainer}>
+                <Text style={styles.actionTitle}>Gerenciar Patrocinadores</Text>
+                <Text style={styles.actionSubtitle}>Adicionar apoiadores do time</Text>
+              </View>
+            </View>
+            <FontAwesome5 name="chevron-right" size={18} color="#ff9800" />
           </TouchableOpacity>
         </View>
 
