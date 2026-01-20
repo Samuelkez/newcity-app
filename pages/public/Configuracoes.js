@@ -4,10 +4,14 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome5 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import * as Device from 'expo-device';
+import { useData } from '../../contexts/DataContext';
 
 const PREFERENCIAS_KEY = '@newcity_notificacoes';
+const TOKEN_KEY = '@newcity_push_token';
 
 export default function Configuracoes({ navigation }) {
+  const { saveNotificationToken, updateNotificationPreferences } = useData();
   const [preferencias, setPreferencias] = useState({
     placares: true,
     jogos_1dia: true,
@@ -19,11 +23,56 @@ export default function Configuracoes({ navigation }) {
   });
 
   const [permissaoNotificacao, setPermissaoNotificacao] = useState(false);
+  const [pushToken, setPushToken] = useState(null);
 
   useEffect(() => {
     carregarPreferencias();
     verificarPermissao();
+    registrarToken();
   }, []);
+
+  const registrarToken = async () => {
+    try {
+      // Verificar se é dispositivo físico
+      if (!Device.isDevice) {
+        console.log('Push notifications não funcionam no emulador');
+        return;
+      }
+
+      // Pedir permissão
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+
+      if (finalStatus !== 'granted') {
+        console.log('Permissão de notificação negada');
+        return;
+      }
+
+      // Obter token
+      const tokenData = await Notifications.getExpoPushTokenAsync();
+      const token = tokenData.data;
+      
+      console.log('✅ Push Token obtido:', token);
+      setPushToken(token);
+
+      // Salvar token localmente
+      await AsyncStorage.setItem(TOKEN_KEY, token);
+
+      // Carregar preferências e salvar no Firestore
+      const prefsString = await AsyncStorage.getItem(PREFERENCIAS_KEY);
+      const prefs = prefsString ? JSON.parse(prefsString) : preferencias;
+      
+      await saveNotificationToken(token, prefs);
+
+    } catch (error) {
+      console.error('Erro ao registrar token:', error);
+    }
+  };
 
   const verificarPermissao = async () => {
     const { status } = await Notifications.getPermissionsAsync();
@@ -35,6 +84,8 @@ export default function Configuracoes({ navigation }) {
     if (status === 'granted') {
       setPermissaoNotificacao(true);
       Alert.alert('Sucesso', 'Permissão concedida! Você receberá notificações.');
+      // Registrar token após conceder permissão
+      registrarToken();
     } else {
       Alert.alert('Aviso', 'Sem permissão, você não receberá notificações.');
     }
@@ -53,8 +104,15 @@ export default function Configuracoes({ navigation }) {
 
   const salvarPreferencias = async (novasPreferencias) => {
     try {
+      // Salvar localmente
       await AsyncStorage.setItem(PREFERENCIAS_KEY, JSON.stringify(novasPreferencias));
       setPreferencias(novasPreferencias);
+
+      // ✅ Sincronizar com Firestore
+      if (pushToken) {
+        await updateNotificationPreferences(pushToken, novasPreferencias);
+        console.log('✅ Preferências sincronizadas com Firestore!');
+      }
     } catch (error) {
       console.error('Erro ao salvar preferências:', error);
     }
@@ -294,7 +352,7 @@ export default function Configuracoes({ navigation }) {
             <Text style={styles.aboutDeveloper}>👨‍💻 Desenvolvido por Samuel</Text>
             <Text style={styles.aboutDescription}>
               Aplicativo oficial do NewCity F.C. para acompanhar resultados, 
-              calendário e novidade de jogos da região.
+              calendário de jogos e novidades do time.
             </Text>
           </View>
         </View>

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc } from 'firebase/firestore';
+import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, query, where } from 'firebase/firestore';
 import { app } from '../firebaseConfig';
 
 const DataContext = createContext();
@@ -261,6 +261,71 @@ export const DataProvider = ({ children }) => {
     }
   };
 
+  // ========== ✅ FUNÇÕES PARA TOKENS DE NOTIFICAÇÃO ==========
+  const saveNotificationToken = async (token, preferencias) => {
+    try {
+      // Verifica se o token já existe
+      const tokensRef = collection(db, 'tokens');
+      const q = query(tokensRef, where('token', '==', token));
+      const querySnapshot = await getDocs(q);
+
+      if (querySnapshot.empty) {
+        // Token não existe, criar novo
+        await addDoc(tokensRef, {
+          token: token,
+          preferencias: preferencias || {
+            placares: true,
+            jogos_1dia: true,
+            jogos_1hora: true,
+            jogos_aovivo: true,
+            atletas: false,
+            patrocinadores: false,
+            todas: true
+          },
+          createdAt: new Date().toISOString(),
+          lastUpdated: new Date().toISOString()
+        });
+        console.log('✅ Token de notificação salvo!');
+      } else {
+        // Token existe, atualizar preferências
+        const docRef = querySnapshot.docs[0].ref;
+        await updateDoc(docRef, {
+          preferencias: preferencias,
+          lastUpdated: new Date().toISOString()
+        });
+        console.log('✅ Preferências de notificação atualizadas!');
+      }
+      
+      return { success: true };
+    } catch (error) {
+      console.error('❌ Erro ao salvar token:', error);
+      return { success: false, error };
+    }
+  };
+
+  const updateNotificationPreferences = async (token, preferencias) => {
+    try {
+      const tokensRef = collection(db, 'tokens');
+      const q = query(tokensRef, where('token', '==', token));
+      const querySnapshot = await getDocs(q);
+
+      if (!querySnapshot.empty) {
+        const docRef = querySnapshot.docs[0].ref;
+        await updateDoc(docRef, {
+          preferencias: preferencias,
+          lastUpdated: new Date().toISOString()
+        });
+        console.log('✅ Preferências atualizadas!');
+        return { success: true };
+      }
+      
+      return { success: false, error: 'Token não encontrado' };
+    } catch (error) {
+      console.error('❌ Erro ao atualizar preferências:', error);
+      return { success: false, error };
+    }
+  };
+
   // Função para recarregar dados
   const refreshData = async () => {
     await loadAllData();
@@ -284,6 +349,8 @@ export const DataProvider = ({ children }) => {
     addPatrocinador, // ✅ NOVO
     updatePatrocinador, // ✅ NOVO
     deletePatrocinador, // ✅ NOVO
+    saveNotificationToken, // ✅ NOVO
+    updateNotificationPreferences, // ✅ NOVO
     refreshData
   };
 
