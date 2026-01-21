@@ -62,6 +62,7 @@ export default function Configuracoes({ navigation }) {
 
     // Se desligar "todas", desliga tudo
     if (chave === 'todas' && !novasPreferencias.todas) {
+      console.log('🔴 Desligando todas as notificações');
       novasPreferencias.placares = false;
       novasPreferencias.jogos_1dia = false;
       novasPreferencias.jogos_1hora = false;
@@ -70,13 +71,25 @@ export default function Configuracoes({ navigation }) {
       novasPreferencias.patrocinadores = false;
     }
 
-    // Se ligar qualquer uma, liga "todas"
+    // Se ligar "todas", liga as principais (placares, jogos)
+    if (chave === 'todas' && novasPreferencias.todas) {
+      console.log('🟢 Ligando todas as notificações principais');
+      novasPreferencias.placares = true;
+      novasPreferencias.jogos_1dia = true;
+      novasPreferencias.jogos_1hora = true;
+      novasPreferencias.jogos_aovivo = true;
+      // atletas e patrocinadores ficam como estão
+    }
+
+    // Se ligar qualquer notificação individual, liga "todas" também
     if (chave !== 'todas' && novasPreferencias[chave]) {
+      console.log('🟢 Ligando "todas" porque ligou uma individual');
       novasPreferencias.todas = true;
     }
 
-    // Se todas individuais OFF, desliga "todas"
+    // Se todas individuais OFF e clicou em uma individual (não no "todas"), desliga "todas"
     if (
+      chave !== 'todas' &&  // ⬅️ SÓ APLICA SE NÃO FOR A CHAVE "TODAS"
       !novasPreferencias.placares &&
       !novasPreferencias.jogos_1dia &&
       !novasPreferencias.jogos_1hora &&
@@ -84,6 +97,7 @@ export default function Configuracoes({ navigation }) {
       !novasPreferencias.atletas &&
       !novasPreferencias.patrocinadores
     ) {
+      console.log('🔴 Todas individuais OFF, desligando "todas"');
       novasPreferencias.todas = false;
     }
 
