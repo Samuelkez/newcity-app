@@ -97,7 +97,7 @@ export default function Configuracoes({ navigation }) {
       if (dados) {
         const prefsCarregadas = JSON.parse(dados);
         console.log('📂 Preferências carregadas do AsyncStorage:', prefsCarregadas);
-        setPreferencias(prefsCarregadas);
+        setPreferencias({...prefsCarregadas});  // Spread operator para forçar re-render
       } else {
         console.log('📂 Nenhuma preferência salva, usando padrão');
       }
@@ -110,23 +110,21 @@ export default function Configuracoes({ navigation }) {
     try {
       console.log('💾 Salvando preferências:', novasPreferencias);
       
-      // Salvar localmente
+      // ✅ ATUALIZAR ESTADO PRIMEIRO (força re-render com spread operator)
+      setPreferencias({...novasPreferencias});
+      console.log('✅ Estado atualizado!');
+      
+      // Salvar localmente depois
       await AsyncStorage.setItem(PREFERENCIAS_KEY, JSON.stringify(novasPreferencias));
       console.log('✅ Preferências salvas no AsyncStorage!');
-      
-      // Atualizar estado
-      setPreferencias(novasPreferencias);
-      console.log('✅ Estado atualizado!');
 
       // ✅ Sincronizar com Firestore
-      /*
       if (pushToken) {
         await updateNotificationPreferences(pushToken, novasPreferencias);
         console.log('✅ Preferências sincronizadas com Firestore!');
       } else {
         console.log('⚠️ Push token não encontrado, não foi possível sincronizar com Firestore');
       }
-      */
     } catch (error) {
       console.error('❌ Erro ao salvar preferências:', error);
     }
