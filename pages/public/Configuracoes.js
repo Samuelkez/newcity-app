@@ -119,12 +119,14 @@ export default function Configuracoes({ navigation }) {
       console.log('✅ Estado atualizado!');
 
       // ✅ Sincronizar com Firestore
+      /*
       if (pushToken) {
         await updateNotificationPreferences(pushToken, novasPreferencias);
         console.log('✅ Preferências sincronizadas com Firestore!');
       } else {
         console.log('⚠️ Push token não encontrado, não foi possível sincronizar com Firestore');
       }
+      */
     } catch (error) {
       console.error('❌ Erro ao salvar preferências:', error);
     }
