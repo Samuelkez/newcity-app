@@ -1,60 +1,127 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, Switch, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Switch, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome5 } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Notifications from 'expo-notifications';
+import * as Device from 'expo-device';
+import { useData } from '../../contexts/DataContext';
 
 const PREFERENCIAS_KEY = '@newcity_notificacoes';
+const TOKEN_KEY = '@newcity_push_token';
 
 export default function Configuracoes({ navigation }) {
+  const { saveNotificationToken, updateNotificationPreferences } = useData();
   const [preferencias, setPreferencias] = useState({
-    todas: true,
     placares: true,
     jogos_1dia: true,
     jogos_1hora: true,
     jogos_aovivo: true,
     atletas: false,
-    patrocinadores: false
+    patrocinadores: false,
+    todas: true
   });
 
-  // Carregar preferências ao iniciar
+  const [permissaoNotificacao, setPermissaoNotificacao] = useState(false);
+  const [pushToken, setPushToken] = useState(null);
+
   useEffect(() => {
     carregarPreferencias();
+    verificarPermissao();
+    registrarToken();
   }, []);
+
+  const registrarToken = async () => {
+    try {
+      // Verificar se é dispositivo físico
+      if (!Device.isDevice) {
+        console.log('Push notifications não funcionam no emulador');
+        return;
+      }
+
+      // Pedir permissão
+      const { status: existingStatus } = await Notifications.getPermissionsAsync();
+      let finalStatus = existingStatus;
+
+      if (existingStatus !== 'granted') {
+        const { status } = await Notifications.requestPermissionsAsync();
+        finalStatus = status;
+      }
+
+      if (finalStatus !== 'granted') {
+        console.log('Permissão de notificação negada');
+        return;
+      }
+
+      // Obter token
+      const tokenData = await Notifications.getExpoPushTokenAsync();
+      const token = tokenData.data;
+      
+      console.log('✅ Push Token obtido:', token);
+      setPushToken(token);
+
+      // Salvar token localmente
+      await AsyncStorage.setItem(TOKEN_KEY, token);
+
+      // Carregar preferências e salvar no Firestore
+      const prefsString = await AsyncStorage.getItem(PREFERENCIAS_KEY);
+      const prefs = prefsString ? JSON.parse(prefsString) : preferencias;
+      
+      await saveNotificationToken(token, prefs);
+
+    } catch (error) {
+      console.error('Erro ao registrar token:', error);
+    }
+  };
+
+  const verificarPermissao = async () => {
+    const { status } = await Notifications.getPermissionsAsync();
+    setPermissaoNotificacao(status === 'granted');
+  };
+
+  const solicitarPermissao = async () => {
+    const { status } = await Notifications.requestPermissionsAsync();
+    if (status === 'granted') {
+      setPermissaoNotificacao(true);
+      Alert.alert('Sucesso', 'Permissão concedida! Você receberá notificações.');
+      // Registrar token após conceder permissão
+      registrarToken();
+    } else {
+      Alert.alert('Aviso', 'Sem permissão, você não receberá notificações.');
+    }
+  };
 
   const carregarPreferencias = async () => {
     try {
       const dados = await AsyncStorage.getItem(PREFERENCIAS_KEY);
       if (dados) {
         const prefsCarregadas = JSON.parse(dados);
-        console.log('📂 Carregadas do AsyncStorage:', prefsCarregadas);
         setPreferencias(prefsCarregadas);
-      } else {
-        console.log('📂 Nenhuma preferência salva');
       }
     } catch (error) {
-      console.error('❌ Erro ao carregar:', error);
+      console.error('Erro ao carregar preferências:', error);
     }
   };
 
   const salvarPreferencias = async (novasPreferencias) => {
     try {
-      console.log('💾 Salvando:', novasPreferencias);
-      
       // Atualizar estado
       setPreferencias(novasPreferencias);
       
-      // Salvar no AsyncStorage
+      // Salvar localmente
       await AsyncStorage.setItem(PREFERENCIAS_KEY, JSON.stringify(novasPreferencias));
-      console.log('✅ Salvo com sucesso!');
+
+      // Sincronizar com Firestore
+      if (pushToken) {
+        await updateNotificationPreferences(pushToken, novasPreferencias);
+        console.log('✅ Preferências sincronizadas com Firestore!');
+      }
     } catch (error) {
-      console.error('❌ Erro ao salvar:', error);
+      console.error('Erro ao salvar preferências:', error);
     }
   };
 
   const handleToggle = (chave) => {
-    console.log('🔘 Clicou em:', chave, '| Valor atual:', preferencias[chave]);
-    
     const novasPreferencias = {
       ...preferencias,
       [chave]: !preferencias[chave]
@@ -62,7 +129,6 @@ export default function Configuracoes({ navigation }) {
 
     // Se desligar "todas", desliga tudo
     if (chave === 'todas' && !novasPreferencias.todas) {
-      console.log('🔴 Desligando todas as notificações');
       novasPreferencias.placares = false;
       novasPreferencias.jogos_1dia = false;
       novasPreferencias.jogos_1hora = false;
@@ -71,25 +137,22 @@ export default function Configuracoes({ navigation }) {
       novasPreferencias.patrocinadores = false;
     }
 
-    // Se ligar "todas", liga as principais (placares, jogos)
+    // Se ligar "todas", liga as principais
     if (chave === 'todas' && novasPreferencias.todas) {
-      console.log('🟢 Ligando todas as notificações principais');
       novasPreferencias.placares = true;
       novasPreferencias.jogos_1dia = true;
       novasPreferencias.jogos_1hora = true;
       novasPreferencias.jogos_aovivo = true;
-      // atletas e patrocinadores ficam como estão
     }
 
     // Se ligar qualquer notificação individual, liga "todas" também
     if (chave !== 'todas' && novasPreferencias[chave]) {
-      console.log('🟢 Ligando "todas" porque ligou uma individual');
       novasPreferencias.todas = true;
     }
 
-    // Se todas individuais OFF e clicou em uma individual (não no "todas"), desliga "todas"
+    // Se todas individuais OFF e clicou em uma individual, desliga "todas"
     if (
-      chave !== 'todas' &&  // ⬅️ SÓ APLICA SE NÃO FOR A CHAVE "TODAS"
+      chave !== 'todas' &&
       !novasPreferencias.placares &&
       !novasPreferencias.jogos_1dia &&
       !novasPreferencias.jogos_1hora &&
@@ -97,21 +160,11 @@ export default function Configuracoes({ navigation }) {
       !novasPreferencias.atletas &&
       !novasPreferencias.patrocinadores
     ) {
-      console.log('🔴 Todas individuais OFF, desligando "todas"');
       novasPreferencias.todas = false;
     }
 
-    console.log('✅ Novo valor:', novasPreferencias);
     salvarPreferencias(novasPreferencias);
   };
-
-  const limparCache = async () => {
-    await AsyncStorage.removeItem(PREFERENCIAS_KEY);
-    console.log('🗑️ Cache limpo!');
-    Alert.alert('Cache limpo!', 'Feche e abra o app novamente');
-  };
-
-  console.log('🎨 RENDER - Estado:', preferencias);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f5f5' }}>
@@ -120,21 +173,32 @@ export default function Configuracoes({ navigation }) {
         <View style={styles.header}>
           <View style={styles.headerContent}>
             <FontAwesome5 name="cog" size={24} color="#667eea" />
-            <Text style={styles.headerTitle}>Configurações (TESTE 1 - AsyncStorage)</Text>
+            <Text style={styles.headerTitle}>Configurações</Text>
           </View>
         </View>
 
-        {/* Debug Card */}
-        <View style={styles.debugCard}>
-          <Text style={styles.debugTitle}>🔍 DEBUG:</Text>
-          <Text style={styles.debugText}>Todas: {preferencias.todas ? '✅ LIGADO' : '❌ DESLIGADO'}</Text>
-          <Text style={styles.debugText}>Placares: {preferencias.placares ? '✅ LIGADO' : '❌ DESLIGADO'}</Text>
-          <Text style={styles.debugText}>Jogos 1 dia: {preferencias.jogos_1dia ? '✅ LIGADO' : '❌ DESLIGADO'}</Text>
-          
-          <TouchableOpacity style={styles.clearButton} onPress={limparCache}>
-            <Text style={styles.clearButtonText}>🗑️ LIMPAR CACHE</Text>
+        {/* Permissão de Notificação */}
+        {!permissaoNotificacao && (
+          <TouchableOpacity style={styles.permissionCard} onPress={solicitarPermissao}>
+            <View style={styles.permissionIcon}>
+              <FontAwesome5 name="bell-slash" size={24} color="#dc3545" />
+            </View>
+            <View style={styles.permissionContent}>
+              <Text style={styles.permissionTitle}>Notificações Desativadas</Text>
+              <Text style={styles.permissionText}>
+                Toque aqui para ativar e receber atualizações do NewCity
+              </Text>
+            </View>
+            <FontAwesome5 name="chevron-right" size={16} color="#999" />
           </TouchableOpacity>
-        </View>
+        )}
+
+        {permissaoNotificacao && (
+          <View style={styles.permissionCardSuccess}>
+            <FontAwesome5 name="check-circle" size={20} color="#28a745" />
+            <Text style={styles.permissionSuccessText}>Notificações ativadas ✅</Text>
+          </View>
+        )}
 
         {/* Seção de Notificações */}
         <View style={styles.section}>
@@ -143,7 +207,7 @@ export default function Configuracoes({ navigation }) {
             <Text style={styles.sectionTitle}>Notificações</Text>
           </View>
 
-          {/* Switch TODAS */}
+          {/* Switch TODAS - Principal */}
           <View style={styles.settingCard}>
             <View style={styles.settingContent}>
               <View style={styles.settingIcon}>
@@ -168,10 +232,11 @@ export default function Configuracoes({ navigation }) {
             />
           </View>
 
+          {/* Divisor */}
           <View style={styles.divider} />
 
-          {/* Placares */}
-          <View style={styles.settingCard}>
+          {/* Resultados de Jogos */}
+          <View style={[styles.settingCard, !preferencias.todas && { opacity: 0.4 }]}>
             <View style={styles.settingContent}>
               <View style={[styles.settingIcon, { backgroundColor: '#e8f5e9' }]}>
                 <FontAwesome5 name="trophy" size={20} color="#28a745" />
@@ -190,8 +255,8 @@ export default function Configuracoes({ navigation }) {
             />
           </View>
 
-          {/* Jogos 1 dia */}
-          <View style={styles.settingCard}>
+          {/* Jogos - 1 dia antes */}
+          <View style={[styles.settingCard, !preferencias.todas && { opacity: 0.4 }]}>
             <View style={styles.settingContent}>
               <View style={[styles.settingIcon, { backgroundColor: '#e3f2fd' }]}>
                 <FontAwesome5 name="calendar-day" size={20} color="#007bff" />
@@ -210,8 +275,8 @@ export default function Configuracoes({ navigation }) {
             />
           </View>
 
-          {/* Jogos 1 hora */}
-          <View style={styles.settingCard}>
+          {/* Jogos - 1 hora antes */}
+          <View style={[styles.settingCard, !preferencias.todas && { opacity: 0.4 }]}>
             <View style={styles.settingContent}>
               <View style={[styles.settingIcon, { backgroundColor: '#fff3e0' }]}>
                 <FontAwesome5 name="clock" size={20} color="#ff9800" />
@@ -230,8 +295,8 @@ export default function Configuracoes({ navigation }) {
             />
           </View>
 
-          {/* Jogos ao vivo */}
-          <View style={styles.settingCard}>
+          {/* Jogos - Ao vivo */}
+          <View style={[styles.settingCard, !preferencias.todas && { opacity: 0.4 }]}>
             <View style={styles.settingContent}>
               <View style={[styles.settingIcon, { backgroundColor: '#ffebee' }]}>
                 <FontAwesome5 name="circle" size={10} color="#dc3545" />
@@ -251,8 +316,8 @@ export default function Configuracoes({ navigation }) {
             />
           </View>
 
-          {/* Atletas */}
-          <View style={styles.settingCard}>
+          {/* Novos Atletas */}
+          <View style={[styles.settingCard, !preferencias.todas && { opacity: 0.4 }]}>
             <View style={styles.settingContent}>
               <View style={[styles.settingIcon, { backgroundColor: '#f3e5f5' }]}>
                 <FontAwesome5 name="user-plus" size={20} color="#9c27b0" />
@@ -271,8 +336,8 @@ export default function Configuracoes({ navigation }) {
             />
           </View>
 
-          {/* Patrocinadores */}
-          <View style={styles.settingCard}>
+          {/* Novos Patrocinadores */}
+          <View style={[styles.settingCard, !preferencias.todas && { opacity: 0.4 }]}>
             <View style={styles.settingContent}>
               <View style={[styles.settingIcon, { backgroundColor: '#fff3e0' }]}>
                 <FontAwesome5 name="handshake" size={20} color="#ff9800" />
@@ -292,11 +357,29 @@ export default function Configuracoes({ navigation }) {
           </View>
         </View>
 
-        {/* Info */}
+        {/* Seção Sobre */}
+        <View style={styles.section}>
+          <View style={styles.sectionHeader}>
+            <FontAwesome5 name="info-circle" size={18} color="#667eea" />
+            <Text style={styles.sectionTitle}>Sobre o App</Text>
+          </View>
+
+          <View style={styles.aboutCard}>
+            <Text style={styles.aboutTitle}>NewCity App</Text>
+            <Text style={styles.aboutVersion}>Versão 1.0.0</Text>
+            <Text style={styles.aboutDeveloper}>👨‍💻 Desenvolvido por Samuel</Text>
+            <Text style={styles.aboutDescription}>
+              Aplicativo oficial do NewCity F.C. para acompanhar resultados, 
+              calendário de jogos e novidades do time.
+            </Text>
+          </View>
+        </View>
+
+        {/* Info de Notificações */}
         <View style={styles.infoCard}>
           <FontAwesome5 name="info-circle" size={16} color="#667eea" />
           <Text style={styles.infoText}>
-            TESTE 1: AsyncStorage adicionado. Se funcionar, vamos adicionar Firestore.
+            As notificações são enviadas automaticamente quando há novidades no clube.
           </Text>
         </View>
       </ScrollView>
@@ -322,39 +405,50 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: 20,
     fontWeight: 'bold',
     color: '#333',
   },
-  debugCard: {
-    backgroundColor: '#fff3cd',
+  permissionCard: {
+    backgroundColor: '#fff',
     margin: 16,
     padding: 16,
     borderRadius: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    elevation: 2,
     borderLeftWidth: 4,
-    borderLeftColor: '#ff9800',
+    borderLeftColor: '#dc3545',
   },
-  debugTitle: {
+  permissionIcon: {
+    marginRight: 12,
+  },
+  permissionContent: {
+    flex: 1,
+  },
+  permissionTitle: {
     fontSize: 16,
     fontWeight: 'bold',
     color: '#333',
-    marginBottom: 8,
-  },
-  debugText: {
-    fontSize: 14,
-    color: '#333',
     marginBottom: 4,
   },
-  clearButton: {
-    backgroundColor: '#dc3545',
-    padding: 10,
-    borderRadius: 8,
-    marginTop: 12,
+  permissionText: {
+    fontSize: 13,
+    color: '#666',
   },
-  clearButtonText: {
-    color: '#fff',
-    textAlign: 'center',
-    fontWeight: 'bold',
+  permissionCardSuccess: {
+    backgroundColor: '#e8f5e9',
+    margin: 16,
+    padding: 12,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  permissionSuccessText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#28a745',
   },
   section: {
     marginHorizontal: 16,
@@ -420,6 +514,36 @@ const styles = StyleSheet.create({
     height: 1,
     backgroundColor: '#eee',
     marginVertical: 8,
+  },
+  aboutCard: {
+    backgroundColor: '#fff',
+    padding: 20,
+    borderRadius: 12,
+    elevation: 1,
+    alignItems: 'center',
+  },
+  aboutTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 4,
+  },
+  aboutVersion: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 8,
+  },
+  aboutDeveloper: {
+    fontSize: 14,
+    color: '#667eea',
+    fontWeight: '600',
+    marginBottom: 12,
+  },
+  aboutDescription: {
+    fontSize: 13,
+    color: '#666',
+    textAlign: 'center',
+    lineHeight: 20,
   },
   infoCard: {
     backgroundColor: '#e3f2fd',
