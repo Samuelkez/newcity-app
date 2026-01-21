@@ -1,14 +1,103 @@
-import React, { useState } from 'react';
-import { View, Text, ScrollView, StyleSheet, Switch } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, ScrollView, StyleSheet, Switch, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome5 } from '@expo/vector-icons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const PREFERENCIAS_KEY = '@newcity_notificacoes';
 
 export default function Configuracoes({ navigation }) {
-  const [todas, setTodas] = useState(true);
-  const [placares, setPlacares] = useState(true);
-  const [jogos1dia, setJogos1dia] = useState(true);
+  const [preferencias, setPreferencias] = useState({
+    todas: true,
+    placares: true,
+    jogos_1dia: true,
+    jogos_1hora: true,
+    jogos_aovivo: true,
+    atletas: false,
+    patrocinadores: false
+  });
 
-  console.log('🎨 RENDERIZANDO - todas:', todas, 'placares:', placares);
+  // Carregar preferências ao iniciar
+  useEffect(() => {
+    carregarPreferencias();
+  }, []);
+
+  const carregarPreferencias = async () => {
+    try {
+      const dados = await AsyncStorage.getItem(PREFERENCIAS_KEY);
+      if (dados) {
+        const prefsCarregadas = JSON.parse(dados);
+        console.log('📂 Carregadas do AsyncStorage:', prefsCarregadas);
+        setPreferencias(prefsCarregadas);
+      } else {
+        console.log('📂 Nenhuma preferência salva');
+      }
+    } catch (error) {
+      console.error('❌ Erro ao carregar:', error);
+    }
+  };
+
+  const salvarPreferencias = async (novasPreferencias) => {
+    try {
+      console.log('💾 Salvando:', novasPreferencias);
+      
+      // Atualizar estado
+      setPreferencias(novasPreferencias);
+      
+      // Salvar no AsyncStorage
+      await AsyncStorage.setItem(PREFERENCIAS_KEY, JSON.stringify(novasPreferencias));
+      console.log('✅ Salvo com sucesso!');
+    } catch (error) {
+      console.error('❌ Erro ao salvar:', error);
+    }
+  };
+
+  const handleToggle = (chave) => {
+    console.log('🔘 Clicou em:', chave, '| Valor atual:', preferencias[chave]);
+    
+    const novasPreferencias = {
+      ...preferencias,
+      [chave]: !preferencias[chave]
+    };
+
+    // Se desligar "todas", desliga tudo
+    if (chave === 'todas' && !novasPreferencias.todas) {
+      novasPreferencias.placares = false;
+      novasPreferencias.jogos_1dia = false;
+      novasPreferencias.jogos_1hora = false;
+      novasPreferencias.jogos_aovivo = false;
+      novasPreferencias.atletas = false;
+      novasPreferencias.patrocinadores = false;
+    }
+
+    // Se ligar qualquer uma, liga "todas"
+    if (chave !== 'todas' && novasPreferencias[chave]) {
+      novasPreferencias.todas = true;
+    }
+
+    // Se todas individuais OFF, desliga "todas"
+    if (
+      !novasPreferencias.placares &&
+      !novasPreferencias.jogos_1dia &&
+      !novasPreferencias.jogos_1hora &&
+      !novasPreferencias.jogos_aovivo &&
+      !novasPreferencias.atletas &&
+      !novasPreferencias.patrocinadores
+    ) {
+      novasPreferencias.todas = false;
+    }
+
+    console.log('✅ Novo valor:', novasPreferencias);
+    salvarPreferencias(novasPreferencias);
+  };
+
+  const limparCache = async () => {
+    await AsyncStorage.removeItem(PREFERENCIAS_KEY);
+    console.log('🗑️ Cache limpo!');
+    Alert.alert('Cache limpo!', 'Feche e abra o app novamente');
+  };
+
+  console.log('🎨 RENDER - Estado:', preferencias);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f5f5f5' }}>
@@ -17,16 +106,20 @@ export default function Configuracoes({ navigation }) {
         <View style={styles.header}>
           <View style={styles.headerContent}>
             <FontAwesome5 name="cog" size={24} color="#667eea" />
-            <Text style={styles.headerTitle}>Configurações (TESTE SIMPLES)</Text>
+            <Text style={styles.headerTitle}>Configurações (TESTE 1 - AsyncStorage)</Text>
           </View>
         </View>
 
-        {/* Debug Info */}
+        {/* Debug Card */}
         <View style={styles.debugCard}>
-          <Text style={styles.debugText}>🔍 DEBUG:</Text>
-          <Text style={styles.debugText}>Todas: {todas ? 'LIGADO ✅' : 'DESLIGADO ❌'}</Text>
-          <Text style={styles.debugText}>Placares: {placares ? 'LIGADO ✅' : 'DESLIGADO ❌'}</Text>
-          <Text style={styles.debugText}>Jogos 1 dia: {jogos1dia ? 'LIGADO ✅' : 'DESLIGADO ❌'}</Text>
+          <Text style={styles.debugTitle}>🔍 DEBUG:</Text>
+          <Text style={styles.debugText}>Todas: {preferencias.todas ? '✅ LIGADO' : '❌ DESLIGADO'}</Text>
+          <Text style={styles.debugText}>Placares: {preferencias.placares ? '✅ LIGADO' : '❌ DESLIGADO'}</Text>
+          <Text style={styles.debugText}>Jogos 1 dia: {preferencias.jogos_1dia ? '✅ LIGADO' : '❌ DESLIGADO'}</Text>
+          
+          <TouchableOpacity style={styles.clearButton} onPress={limparCache}>
+            <Text style={styles.clearButtonText}>🗑️ LIMPAR CACHE</Text>
+          </TouchableOpacity>
         </View>
 
         {/* Seção de Notificações */}
@@ -41,43 +134,29 @@ export default function Configuracoes({ navigation }) {
             <View style={styles.settingContent}>
               <View style={styles.settingIcon}>
                 <FontAwesome5 
-                  name={todas ? "bell" : "bell-slash"} 
+                  name={preferencias.todas ? "bell" : "bell-slash"} 
                   size={20} 
-                  color={todas ? "#28a745" : "#dc3545"} 
+                  color={preferencias.todas ? "#28a745" : "#999"} 
                 />
               </View>
               <View style={styles.settingTextContainer}>
-                <Text style={styles.settingTitle}>
-                  {todas ? "Notificações Ativas" : "Notificações Desativadas"}
-                </Text>
+                <Text style={styles.settingTitle}>Todas as Notificações</Text>
                 <Text style={styles.settingSubtitle}>
-                  {todas 
-                    ? "Você está recebendo notificações" 
-                    : "Nenhuma notificação será enviada"
-                  }
+                  {preferencias.todas ? 'Ativas' : 'Desativadas'}
                 </Text>
               </View>
             </View>
             <Switch
-              value={todas}
-              onValueChange={(novoValor) => {
-                console.log('🔘 Switch TODAS clicado! Mudando de', todas, 'para', novoValor);
-                setTodas(novoValor);
-                if (!novoValor) {
-                  console.log('🔴 Desligando todos os outros switches');
-                  setPlacares(false);
-                  setJogos1dia(false);
-                }
-              }}
-              trackColor={{ false: '#dc3545', true: '#28a745' }}
-              thumbColor={todas ? '#28a745' : '#dc3545'}
+              value={preferencias.todas}
+              onValueChange={() => handleToggle('todas')}
+              trackColor={{ false: '#ccc', true: '#28a745' }}
+              thumbColor={preferencias.todas ? '#28a745' : '#999'}
             />
           </View>
 
-          {/* Divisor */}
           <View style={styles.divider} />
 
-          {/* Switch PLACARES */}
+          {/* Placares */}
           <View style={styles.settingCard}>
             <View style={styles.settingContent}>
               <View style={[styles.settingIcon, { backgroundColor: '#e8f5e9' }]}>
@@ -89,22 +168,15 @@ export default function Configuracoes({ navigation }) {
               </View>
             </View>
             <Switch
-              value={placares}
-              onValueChange={(novoValor) => {
-                console.log('🔘 Switch PLACARES clicado! Mudando de', placares, 'para', novoValor);
-                setPlacares(novoValor);
-                if (novoValor) {
-                  console.log('🟢 Ligando "todas" também');
-                  setTodas(true);
-                }
-              }}
+              value={preferencias.placares}
+              onValueChange={() => handleToggle('placares')}
               trackColor={{ false: '#ccc', true: '#28a745' }}
-              thumbColor={placares ? '#28a745' : '#f4f3f4'}
-              disabled={!todas}
+              thumbColor={preferencias.placares ? '#28a745' : '#999'}
+              disabled={!preferencias.todas}
             />
           </View>
 
-          {/* Switch JOGOS 1 DIA */}
+          {/* Jogos 1 dia */}
           <View style={styles.settingCard}>
             <View style={styles.settingContent}>
               <View style={[styles.settingIcon, { backgroundColor: '#e3f2fd' }]}>
@@ -116,18 +188,92 @@ export default function Configuracoes({ navigation }) {
               </View>
             </View>
             <Switch
-              value={jogos1dia}
-              onValueChange={(novoValor) => {
-                console.log('🔘 Switch JOGOS 1 DIA clicado! Mudando de', jogos1dia, 'para', novoValor);
-                setJogos1dia(novoValor);
-                if (novoValor) {
-                  console.log('🟢 Ligando "todas" também');
-                  setTodas(true);
-                }
-              }}
+              value={preferencias.jogos_1dia}
+              onValueChange={() => handleToggle('jogos_1dia')}
               trackColor={{ false: '#ccc', true: '#007bff' }}
-              thumbColor={jogos1dia ? '#007bff' : '#f4f3f4'}
-              disabled={!todas}
+              thumbColor={preferencias.jogos_1dia ? '#007bff' : '#999'}
+              disabled={!preferencias.todas}
+            />
+          </View>
+
+          {/* Jogos 1 hora */}
+          <View style={styles.settingCard}>
+            <View style={styles.settingContent}>
+              <View style={[styles.settingIcon, { backgroundColor: '#fff3e0' }]}>
+                <FontAwesome5 name="clock" size={20} color="#ff9800" />
+              </View>
+              <View style={styles.settingTextContainer}>
+                <Text style={styles.settingTitle}>1 Hora Antes do Jogo</Text>
+                <Text style={styles.settingSubtitle}>Lembrete de última hora</Text>
+              </View>
+            </View>
+            <Switch
+              value={preferencias.jogos_1hora}
+              onValueChange={() => handleToggle('jogos_1hora')}
+              trackColor={{ false: '#ccc', true: '#ff9800' }}
+              thumbColor={preferencias.jogos_1hora ? '#ff9800' : '#999'}
+              disabled={!preferencias.todas}
+            />
+          </View>
+
+          {/* Jogos ao vivo */}
+          <View style={styles.settingCard}>
+            <View style={styles.settingContent}>
+              <View style={[styles.settingIcon, { backgroundColor: '#ffebee' }]}>
+                <FontAwesome5 name="circle" size={10} color="#dc3545" />
+                <Text style={styles.liveText}>AO VIVO</Text>
+              </View>
+              <View style={styles.settingTextContainer}>
+                <Text style={styles.settingTitle}>Quando o Jogo Começar</Text>
+                <Text style={styles.settingSubtitle}>Aviso no horário do jogo</Text>
+              </View>
+            </View>
+            <Switch
+              value={preferencias.jogos_aovivo}
+              onValueChange={() => handleToggle('jogos_aovivo')}
+              trackColor={{ false: '#ccc', true: '#dc3545' }}
+              thumbColor={preferencias.jogos_aovivo ? '#dc3545' : '#999'}
+              disabled={!preferencias.todas}
+            />
+          </View>
+
+          {/* Atletas */}
+          <View style={styles.settingCard}>
+            <View style={styles.settingContent}>
+              <View style={[styles.settingIcon, { backgroundColor: '#f3e5f5' }]}>
+                <FontAwesome5 name="user-plus" size={20} color="#9c27b0" />
+              </View>
+              <View style={styles.settingTextContainer}>
+                <Text style={styles.settingTitle}>Novos Atletas</Text>
+                <Text style={styles.settingSubtitle}>Receber sobre novos reforços</Text>
+              </View>
+            </View>
+            <Switch
+              value={preferencias.atletas}
+              onValueChange={() => handleToggle('atletas')}
+              trackColor={{ false: '#ccc', true: '#9c27b0' }}
+              thumbColor={preferencias.atletas ? '#9c27b0' : '#999'}
+              disabled={!preferencias.todas}
+            />
+          </View>
+
+          {/* Patrocinadores */}
+          <View style={styles.settingCard}>
+            <View style={styles.settingContent}>
+              <View style={[styles.settingIcon, { backgroundColor: '#fff3e0' }]}>
+                <FontAwesome5 name="handshake" size={20} color="#ff9800" />
+              </View>
+              <View style={styles.settingTextContainer}>
+                <Text style={styles.settingTitle}>Novos Patrocinadores</Text>
+                <Text style={styles.settingSubtitle}>Receber sobre novos apoiadores</Text>
+              </View>
+            </View>
+            <Switch
+              value={preferencias.patrocinadores}
+              onValueChange={() => handleToggle('patrocinadores')}
+              trackColor={{ false: '#ccc', true: '#ff9800' }}
+              thumbColor={preferencias.patrocinadores ? '#ff9800' : '#999'}
+              disabled={!preferencias.todas}
             />
           </View>
         </View>
@@ -136,8 +282,7 @@ export default function Configuracoes({ navigation }) {
         <View style={styles.infoCard}>
           <FontAwesome5 name="info-circle" size={16} color="#667eea" />
           <Text style={styles.infoText}>
-            Esta é uma versão SIMPLIFICADA para teste. Se os switches funcionarem aqui, 
-            o problema está na versão complexa com AsyncStorage/Firestore.
+            TESTE 1: AsyncStorage adicionado. Se funcionar, vamos adicionar Firestore.
           </Text>
         </View>
       </ScrollView>
@@ -163,7 +308,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   headerTitle: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: 'bold',
     color: '#333',
   },
@@ -175,11 +320,27 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     borderLeftColor: '#ff9800',
   },
+  debugTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 8,
+  },
   debugText: {
     fontSize: 14,
     color: '#333',
     marginBottom: 4,
-    fontWeight: '600',
+  },
+  clearButton: {
+    backgroundColor: '#dc3545',
+    padding: 10,
+    borderRadius: 8,
+    marginTop: 12,
+  },
+  clearButtonText: {
+    color: '#fff',
+    textAlign: 'center',
+    fontWeight: 'bold',
   },
   section: {
     marginHorizontal: 16,
@@ -222,6 +383,11 @@ const styles = StyleSheet.create({
     marginRight: 12,
     flexDirection: 'row',
     gap: 4,
+  },
+  liveText: {
+    fontSize: 8,
+    fontWeight: 'bold',
+    color: '#dc3545',
   },
   settingTextContainer: {
     flex: 1,
