@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "963c6f38-a1b9-458c-bebc-03a659f3c638"
+      }
+    },
+    "android": {
+      "package": "com.newcity.app"
+    }
+  }
+}
