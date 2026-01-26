@@ -1,31 +1,26 @@
-// Instalar dependências necessárias:
-// npm install @react-native-community/datetimepicker
-
-import React, { useState, useRef } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator, Platform } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useData } from '../../contexts/DataContext';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { pickImageFromGallery, takePhoto, compressAndConvertToBase64, getBase64Size, formatBytes } from '../../utils/imageUtils';
-import DateTimePicker from '@react-native-community/datetimepicker';
 
 const AdminClubes = () => {
+  const navigation = useNavigation(); // ✅ ADICIONADO
   const { clubes, addClube, updateClube, deleteClube } = useData();
   const scrollViewRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingClube, setEditingClube] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
-  
-  // ✅ ESTADO PARA O DATEPICKER
-  const [showDatePicker, setShowDatePicker] = useState(false);
-  const [tempDate, setTempDate] = useState(new Date());
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false); // ✅ ADICIONADO
   
   const [formData, setFormData] = useState({
     nome: '',
     apelido: '',
     cidade: '',
     estado: '',
-    anoFundacao: '', // Vai armazenar no formato DD/MM/AAAA
+    anoFundacao: '',
     titulos: '',
     historia: '',
     estadio: '',
@@ -47,49 +42,70 @@ const AdminClubes = () => {
     clube.cidade.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  // ✅ FUNÇÃO PARA FORMATAR DATA PARA DD/MM/AAAA
-  const formatarData = (date) => {
-    const dia = String(date.getDate()).padStart(2, '0');
-    const mes = String(date.getMonth() + 1).padStart(2, '0');
-    const ano = date.getFullYear();
-    return `${dia}/${mes}/${ano}`;
-  };
-
-  // ✅ FUNÇÃO PARA CONVERTER DD/MM/AAAA PARA DATE
-  const parseData = (dataString) => {
-    if (!dataString || !dataString.includes('/')) return new Date();
-    const [dia, mes, ano] = dataString.split('/');
-    return new Date(parseInt(ano), parseInt(mes) - 1, parseInt(dia));
-  };
-
-  // ✅ HANDLER DO DATEPICKER
-  const handleDateChange = (event, selectedDate) => {
-    if (Platform.OS === 'android') {
-      setShowDatePicker(false);
-    }
-    
-    if (selectedDate) {
-      setTempDate(selectedDate);
-      if (Platform.OS === 'android' || event.type === 'set') {
-        const dataFormatada = formatarData(selectedDate);
-        setFormData({...formData, anoFundacao: dataFormatada});
-        console.log('📅 Data selecionada:', dataFormatada);
+  // ✅ BLOQUEAR NAVEGAÇÃO SE HOUVER MUDANÇAS NÃO SALVAS
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (!hasUnsavedChanges || !showForm) {
+        return;
       }
-    }
-  };
 
-  // ✅ ABRIR DATEPICKER
-  const abrirDatePicker = () => {
-    // Se já tem data, usar ela, senão usar data atual
-    if (formData.anoFundacao) {
-      setTempDate(parseData(formData.anoFundacao));
+      e.preventDefault();
+
+      Alert.alert(
+        'Descartar alterações?',
+        'Você tem alterações não salvas.',
+        [
+          { 
+            text: 'Cancelar', 
+            style: 'cancel', 
+            onPress: () => {} 
+          },
+          {
+            text: 'Descartar',
+            style: 'destructive',
+            onPress: () => {
+              setHasUnsavedChanges(false);
+              setShowForm(false);
+              resetForm();
+              navigation.dispatch(e.data.action);
+            },
+          },
+          {
+            text: 'Salvar e Sair',
+            onPress: async () => {
+              await handleSubmit();
+              setHasUnsavedChanges(false);
+              navigation.dispatch(e.data.action);
+            },
+          },
+        ]
+      );
+    });
+
+    return unsubscribe;
+  }, [navigation, hasUnsavedChanges, showForm]);
+
+  // ✅ DETECTAR MUDANÇAS NO FORMULÁRIO
+  useEffect(() => {
+    if (showForm) {
+      const temMudancas = 
+        formData.nome !== '' ||
+        formData.apelido !== '' ||
+        formData.cidade !== '' ||
+        formData.estado !== '' ||
+        formData.anoFundacao !== '' ||
+        formData.titulos !== '' ||
+        formData.historia !== '' ||
+        formData.estadio !== '' ||
+        formData.fotoClube !== '' ||
+        formData.atletas.length > 0;
+      
+      setHasUnsavedChanges(temMudancas);
     } else {
-      setTempDate(new Date());
+      setHasUnsavedChanges(false);
     }
-    setShowDatePicker(true);
-  };
+  }, [formData, showForm]);
 
-  // Função para selecionar foto do clube
   const handleSelectClubePhoto = async () => {
     Alert.alert(
       'Selecionar Foto',
@@ -150,7 +166,6 @@ const AdminClubes = () => {
     );
   };
 
-  // Função para selecionar foto do atleta
   const handleSelectAtletaPhoto = async () => {
     Alert.alert(
       'Selecionar Foto do Atleta',
@@ -301,6 +316,7 @@ const AdminClubes = () => {
       if (editingClube) {
         const result = await updateClube(editingClube.id, formData);
         if (result.success) {
+          setHasUnsavedChanges(false); // ✅ ADICIONADO
           Alert.alert('Sucesso', 'Clube atualizado com sucesso!');
           setEditingClube(null);
         } else {
@@ -309,6 +325,7 @@ const AdminClubes = () => {
       } else {
         const result = await addClube(formData);
         if (result.success) {
+          setHasUnsavedChanges(false); // ✅ ADICIONADO
           Alert.alert('Sucesso', 'Clube adicionado com sucesso!');
         } else {
           Alert.alert('Erro', 'Erro ao adicionar clube. Tente novamente.');
@@ -390,6 +407,7 @@ const AdminClubes = () => {
   };
 
   const handleCancel = () => {
+    setHasUnsavedChanges(false); // ✅ ADICIONADO
     setShowForm(false);
     setEditingClube(null);
     resetForm();
@@ -397,7 +415,6 @@ const AdminClubes = () => {
 
   return (
     <ScrollView ref={scrollViewRef} style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerContent}>
           <FontAwesome5 name="users" size={24} color="#667eea" />
@@ -409,7 +426,6 @@ const AdminClubes = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Search Bar */}
       <View style={styles.searchContainer}>
         <FontAwesome5 name="search" size={20} color="#666" />
         <TextInput
@@ -420,14 +436,12 @@ const AdminClubes = () => {
         />
       </View>
 
-      {/* Form */}
       {showForm && (
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>
             {editingClube ? 'Editar Clube' : 'Adicionar Novo Clube'}
           </Text>
           
-          {/* Foto do Clube */}
           <View style={styles.photoSection}>
             <Text style={styles.label}>Foto do Clube</Text>
             <View style={styles.photoContainer}>
@@ -461,7 +475,6 @@ const AdminClubes = () => {
             </View>
           </View>
 
-          {/* Campos do formulário */}
           <View style={styles.formRow}>
             <View style={styles.formField}>
               <Text style={styles.label}>Nome do Clube *</Text>
@@ -507,29 +520,15 @@ const AdminClubes = () => {
           </View>
 
           <View style={styles.formRow}>
-            {/* ✅ CAMPO DE DATA COM DATEPICKER */}
             <View style={styles.formField}>
-              <Text style={styles.label}>Data de Fundação</Text>
-              <TouchableOpacity 
-                style={styles.datePickerButton}
-                onPress={abrirDatePicker}
-              >
-                <FontAwesome5 name="calendar-alt" size={16} color="#667eea" />
-                <Text style={styles.datePickerText}>
-                  {formData.anoFundacao || 'Selecionar data'}
-                </Text>
-              </TouchableOpacity>
-              
-              {showDatePicker && (
-                <DateTimePicker
-                  value={tempDate}
-                  mode="date"
-                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-                  onChange={handleDateChange}
-                  maximumDate={new Date()}
-                  locale="pt-BR"
-                />
-              )}
+              <Text style={styles.label}>Ano de Fundação</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.anoFundacao}
+                onChangeText={(text) => setFormData({...formData, anoFundacao: text})}
+                placeholder="Ex: 1895"
+                keyboardType="numeric"
+              />
             </View>
             
             <View style={styles.formField}>
@@ -566,7 +565,6 @@ const AdminClubes = () => {
             />
           </View>
 
-          {/* Seção de Atletas (mantém igual) */}
           <View style={styles.atletasSection}>
             <Text style={styles.sectionTitle}>👥 Atletas da Temporada</Text>
             
@@ -608,7 +606,6 @@ const AdminClubes = () => {
               </View>
             )}
 
-            {/* Formulário atleta (mantém igual) */}
             <View style={styles.addAtletaCard}>
               {editingAtleta && (
                 <View style={styles.editingBanner}>
@@ -728,7 +725,6 @@ const AdminClubes = () => {
         </View>
       )}
 
-      {/* Clubes List */}
       {!showForm && (
         <View style={styles.clubesContainer}>
           {filteredClubes.length > 0 ? (
@@ -832,21 +828,6 @@ const styles = StyleSheet.create({
   photoButton: { borderWidth: 1, borderColor: '#667eea', borderStyle: 'dashed', padding: 12, borderRadius: 8, alignItems: 'center', flexDirection: 'row', gap: 8 },
   photoButtonSmall: { borderWidth: 1, borderColor: '#667eea', borderStyle: 'dashed', padding: 8, borderRadius: 8, alignItems: 'center', flexDirection: 'row', gap: 6 },
   photoButtonText: { color: '#667eea', fontWeight: '500' },
-  // ✅ ESTILOS DO DATEPICKER
-  datePickerButton: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    backgroundColor: '#f8f9fa',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  datePickerText: {
-    fontSize: 16,
-    color: '#333',
-  },
   formRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   formField: { flex: 1 },
   input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, fontSize: 16, backgroundColor: '#f8f9fa' },

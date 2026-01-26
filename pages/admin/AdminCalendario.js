@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert, Modal } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useData } from '../../contexts/DataContext';
@@ -7,21 +7,21 @@ import Toast from 'react-native-toast-message';
 
 const AdminCalendario = () => {
   const { calendario, clubes, addJogo, updateJogo, deleteJogo } = useData();
-  const navigation = useNavigation();
+  const navigation = useNavigation(); // ✅ JÁ TINHA
   const [searchTerm, setSearchTerm] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingJogo, setEditingJogo] = useState(null);
   const [filterStatus, setFilterStatus] = useState('todos');
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false); // ✅ ADICIONADO
   
-  // ✅ NOVOS ESTADOS PARA OS MODAIS
   const [showTimeCasaModal, setShowTimeCasaModal] = useState(false);
   const [showTimeVisitanteModal, setShowTimeVisitanteModal] = useState(false);
   
   const [formData, setFormData] = useState({
     timeCasa: '',
-    timeCasaId: '', // ✅ Adiciona ID
+    timeCasaId: '',
     timeVisitante: '',
-    timeVisitanteId: '', // ✅ Adiciona ID
+    timeVisitanteId: '',
     data: '',
     horario: '',
     local: '',
@@ -38,7 +38,6 @@ const AdminCalendario = () => {
     return matchesSearch && matchesStatus;
   });
 
-  // Agrupar jogos por data
   const jogosPorData = filteredJogos.reduce((acc, jogo) => {
     const data = new Date(jogo.data).toLocaleDateString('pt-BR');
     if (!acc[data]) {
@@ -48,12 +47,71 @@ const AdminCalendario = () => {
     return acc;
   }, {});
 
-  // Ordenar datas
   const datasOrdenadas = Object.keys(jogosPorData).sort((a, b) =>
     new Date(a.split('/').reverse().join('-')) - new Date(b.split('/').reverse().join('-'))
   );
 
-  // ✅ FORMATAÇÃO AUTOMÁTICA DE DATA (DD/MM/YYYY)
+  // ✅ BLOQUEAR NAVEGAÇÃO SE HOUVER MUDANÇAS NÃO SALVAS
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (!hasUnsavedChanges || !showForm) {
+        return;
+      }
+
+      e.preventDefault();
+
+      Alert.alert(
+        'Descartar alterações?',
+        'Você tem alterações não salvas.',
+        [
+          { 
+            text: 'Cancelar', 
+            style: 'cancel', 
+            onPress: () => {} 
+          },
+          {
+            text: 'Descartar',
+            style: 'destructive',
+            onPress: () => {
+              setHasUnsavedChanges(false);
+              setShowForm(false);
+              resetForm();
+              navigation.dispatch(e.data.action);
+            },
+          },
+          {
+            text: 'Salvar e Sair',
+            onPress: async () => {
+              handleSubmit();
+              setHasUnsavedChanges(false);
+              navigation.dispatch(e.data.action);
+            },
+          },
+        ]
+      );
+    });
+
+    return unsubscribe;
+  }, [navigation, hasUnsavedChanges, showForm]);
+
+  // ✅ DETECTAR MUDANÇAS NO FORMULÁRIO
+  useEffect(() => {
+    if (showForm) {
+      const temMudancas = 
+        formData.timeCasa !== '' ||
+        formData.timeVisitante !== '' ||
+        formData.data !== '' ||
+        formData.horario !== '' ||
+        formData.local !== '' ||
+        formData.competicao !== '' ||
+        formData.detalhes !== '';
+      
+      setHasUnsavedChanges(temMudancas);
+    } else {
+      setHasUnsavedChanges(false);
+    }
+  }, [formData, showForm]);
+
   const handleDateChange = (text) => {
     let cleaned = text.replace(/\D/g, '');
     if (cleaned.length <= 2) {
@@ -65,7 +123,6 @@ const AdminCalendario = () => {
     }
   };
 
-  // ✅ FORMATAÇÃO AUTOMÁTICA DE HORÁRIO (HH:MM)
   const handleTimeChange = (text) => {
     let cleaned = text.replace(/\D/g, '');
     if (cleaned.length <= 2) {
@@ -75,12 +132,9 @@ const AdminCalendario = () => {
     }
   };
 
-  // ✅ CONVERTER DATA BR PARA FORMATO ISO (YYYY-MM-DD) ANTES DE SALVAR
   const convertDateToISO = (dateBR) => {
-    // Se já estiver no formato ISO, retorna
     if (dateBR.includes('-')) return dateBR;
     
-    // Converte DD/MM/YYYY para YYYY-MM-DD
     const parts = dateBR.split('/');
     if (parts.length === 3) {
       return `${parts[2]}-${parts[1]}-${parts[0]}`;
@@ -88,12 +142,9 @@ const AdminCalendario = () => {
     return dateBR;
   };
 
-  // ✅ CONVERTER DATA ISO PARA FORMATO BR (DD/MM/YYYY) AO EDITAR
   const convertDateToBR = (dateISO) => {
-    // Se já estiver no formato BR, retorna
     if (dateISO.includes('/')) return dateISO;
     
-    // Converte YYYY-MM-DD para DD/MM/YYYY
     const parts = dateISO.split('-');
     if (parts.length === 3) {
       return `${parts[2]}/${parts[1]}/${parts[0]}`;
@@ -101,7 +152,6 @@ const AdminCalendario = () => {
     return dateISO;
   };
 
-  // ✅ FUNÇÕES PARA SELECIONAR TIMES
   const handleSelectTimeCasa = (clube) => {
     if (clube.id === formData.timeVisitanteId) {
       Alert.alert('Erro', 'Os times devem ser diferentes!');
@@ -142,14 +192,12 @@ const AdminCalendario = () => {
       return;
     }
 
-    // ✅ VALIDAÇÃO DE DATA BRASILEIRA
     const dateRegex = /^\d{2}\/\d{2}\/\d{4}$/;
     if (!dateRegex.test(formData.data)) {
       Alert.alert('Erro', 'Data inválida. Use o formato DD/MM/AAAA');
       return;
     }
 
-    // ✅ CONVERTER DATA PARA ISO ANTES DE SALVAR
     const dataParaSalvar = {
       ...formData,
       data: convertDateToISO(formData.data)
@@ -157,6 +205,7 @@ const AdminCalendario = () => {
 
     if (editingJogo) {
       updateJogo(editingJogo.id, dataParaSalvar);
+      setHasUnsavedChanges(false); // ✅ ADICIONADO
       Toast.show({
         type: 'success',
         text1: 'Jogo atualizado com sucesso!'
@@ -164,6 +213,7 @@ const AdminCalendario = () => {
       setEditingJogo(null);
     } else {
       addJogo(dataParaSalvar);
+      setHasUnsavedChanges(false); // ✅ ADICIONADO
       Toast.show({
         type: 'success',
         text1: 'Jogo agendado com sucesso!'
@@ -181,7 +231,7 @@ const AdminCalendario = () => {
       timeCasaId: jogo.timeCasaId || '',
       timeVisitante: jogo.timeVisitante,
       timeVisitanteId: jogo.timeVisitanteId || '',
-      data: convertDateToBR(jogo.data), // ✅ Converte para formato brasileiro
+      data: convertDateToBR(jogo.data),
       horario: jogo.horario,
       local: jogo.local,
       competicao: jogo.competicao,
@@ -228,6 +278,7 @@ const AdminCalendario = () => {
   };
 
   const handleCancel = () => {
+    setHasUnsavedChanges(false); // ✅ ADICIONADO
     setShowForm(false);
     setEditingJogo(null);
     resetForm();
@@ -253,7 +304,6 @@ const AdminCalendario = () => {
     }
   };
 
-  // ✅ MODAL DE SELEÇÃO DE CLUBE (IGUAL AO AdminPlacar.js)
   const ClubeSelectModal = ({ visible, onClose, onSelect, selectedId, title }) => (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
@@ -300,7 +350,6 @@ const AdminCalendario = () => {
 
   return (
     <ScrollView style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerContent}>
           <FontAwesome5 name="calendar-alt" size={24} color="#667eea" />
@@ -312,7 +361,6 @@ const AdminCalendario = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Filters */}
       <View style={styles.filtersContainer}>
         <View style={styles.searchContainer}>
           <FontAwesome5 name="search" size={20} color="#666" />
@@ -348,14 +396,12 @@ const AdminCalendario = () => {
         </View>
       </View>
 
-      {/* Form */}
       {showForm && (
         <View style={styles.formCard}>
           <Text style={styles.formTitle}>
             {editingJogo ? 'Editar Jogo' : 'Agendar Novo Jogo'}
           </Text>
 
-          {/* ✅ SELETORES DE TIMES (IGUAL AO AdminPlacar.js) */}
           <View style={styles.formRow}>
             <View style={styles.formField}>
               <Text style={styles.label}>Time Casa *</Text>
@@ -486,7 +532,6 @@ const AdminCalendario = () => {
         </View>
       )}
 
-      {/* Calendário */}
       <View style={styles.calendarContainer}>
         {datasOrdenadas.length > 0 ? (
           datasOrdenadas.map((data) => (
@@ -500,19 +545,16 @@ const AdminCalendario = () => {
                 {jogosPorData[data].map((jogo) => (
                   <View key={jogo.id} style={[styles.jogoCard, { borderColor: getStatusColor(jogo.status) }]}>
                     <View style={styles.jogoHeader}>
-                      {/* Times */}
                       <View style={styles.teamsContainer}>
                         <Text style={styles.teamName}>{jogo.timeCasa}</Text>
                         <Text style={styles.vs}>VS</Text>
                         <Text style={styles.teamName}>{jogo.timeVisitante}</Text>
                       </View>
                       
-                      {/* Status */}
                       <View style={[styles.statusBadge, { backgroundColor: getStatusColor(jogo.status) }]}>
                         <Text style={styles.statusBadgeText}>{getStatusText(jogo.status)}</Text>
                       </View>
                       
-                      {/* Actions */}
                       <View style={styles.jogoActions}>
                         <TouchableOpacity
                           style={styles.actionButton}
@@ -529,7 +571,6 @@ const AdminCalendario = () => {
                       </View>
                     </View>
 
-                    {/* Informações do jogo */}
                     <View style={styles.jogoDetails}>
                       {jogo.horario && (
                         <View style={styles.detailItem}>
@@ -546,7 +587,6 @@ const AdminCalendario = () => {
                       <Text style={styles.competition}>{jogo.competicao}</Text>
                     </View>
 
-                    {/* Detalhes adicionais */}
                     {jogo.detalhes && (
                       <View style={styles.detalhesContainer}>
                         <Text style={styles.detalhesText}>{jogo.detalhes}</Text>
@@ -567,7 +607,6 @@ const AdminCalendario = () => {
         )}
       </View>
 
-      {/* ✅ MODAIS DE SELEÇÃO */}
       <ClubeSelectModal
         visible={showTimeCasaModal}
         onClose={() => setShowTimeCasaModal(false)}
@@ -712,7 +751,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     backgroundColor: '#f8f9fa',
   },
-  // ✅ ESTILOS DO SELETOR (IGUAL AO AdminPlacar.js)
   selectButton: {
     borderWidth: 1,
     borderColor: '#ddd',
@@ -789,7 +827,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     fontSize: 16,
   },
-  // ✅ ESTILOS DO MODAL (IGUAL AO AdminPlacar.js)
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.5)',

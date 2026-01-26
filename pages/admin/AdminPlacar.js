@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert, Modal } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useData } from '../../contexts/DataContext';
 import { FontAwesome5 } from '@expo/vector-icons';
 
 const AdminPlacar = () => {
+  const navigation = useNavigation(); // ✅ ADICIONADO
   const { placares, clubes, addPlacar, updatePlacar, deletePlacar } = useData();
   const [searchTerm, setSearchTerm] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -11,8 +13,8 @@ const AdminPlacar = () => {
   const [showTimeCasaModal, setShowTimeCasaModal] = useState(false);
   const [showTimeVisitanteModal, setShowTimeVisitanteModal] = useState(false);
   const [showAdvancedForm, setShowAdvancedForm] = useState(false);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false); // ✅ ADICIONADO
   
-  // Modais para seleção de gols/cartões
   const [showTimeGolModal, setShowTimeGolModal] = useState(false);
   const [showJogadorGolModal, setShowJogadorGolModal] = useState(false);
   const [showTimeCartaoAmareloModal, setShowTimeCartaoAmareloModal] = useState(false);
@@ -46,7 +48,6 @@ const AdminPlacar = () => {
   const [novoCartaoAmarelo, setNovoCartaoAmarelo] = useState({ jogador: '', time: '', minuto: '' });
   const [novoCartaoVermelho, setNovoCartaoVermelho] = useState({ jogador: '', time: '', minuto: '' });
 
-  // Atualizar times jogando quando selecionar os times
   useEffect(() => {
     if (formData.timeCasaId && formData.timeVisitanteId) {
       const timeCasaObj = clubes.find(c => c.id === formData.timeCasaId);
@@ -59,6 +60,72 @@ const AdminPlacar = () => {
       setTimesJogando(times);
     }
   }, [formData.timeCasaId, formData.timeVisitanteId, clubes]);
+
+  // ✅ BLOQUEAR NAVEGAÇÃO SE HOUVER MUDANÇAS NÃO SALVAS
+  useEffect(() => {
+    const unsubscribe = navigation.addListener('beforeRemove', (e) => {
+      if (!hasUnsavedChanges || !showForm) {
+        return;
+      }
+
+      e.preventDefault();
+
+      Alert.alert(
+        'Descartar alterações?',
+        'Você tem alterações não salvas.',
+        [
+          { 
+            text: 'Cancelar', 
+            style: 'cancel', 
+            onPress: () => {} 
+          },
+          {
+            text: 'Descartar',
+            style: 'destructive',
+            onPress: () => {
+              setHasUnsavedChanges(false);
+              setShowForm(false);
+              resetForm();
+              navigation.dispatch(e.data.action);
+            },
+          },
+          {
+            text: 'Salvar e Sair',
+            onPress: async () => {
+              await handleSubmit();
+              setHasUnsavedChanges(false);
+              navigation.dispatch(e.data.action);
+            },
+          },
+        ]
+      );
+    });
+
+    return unsubscribe;
+  }, [navigation, hasUnsavedChanges, showForm]);
+
+  // ✅ DETECTAR MUDANÇAS NO FORMULÁRIO
+  useEffect(() => {
+    if (showForm) {
+      const temMudancas = 
+        formData.timeCasa !== '' ||
+        formData.timeVisitante !== '' ||
+        formData.golsCasa !== '' ||
+        formData.golsVisitante !== '' ||
+        formData.data !== '' ||
+        formData.horario !== '' ||
+        formData.local !== '' ||
+        formData.competicao !== '' ||
+        formData.videoUrl !== '' ||
+        formData.gols.length > 0 ||
+        formData.cartoesAmarelos.length > 0 ||
+        formData.cartoesVermelhos.length > 0;
+      
+      setHasUnsavedChanges(temMudancas);
+    } else {
+      setHasUnsavedChanges(false);
+    }
+  }, [formData, showForm]);
 
   const filteredPlacares = placares.filter(placar =>
     placar.timeCasa.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -104,13 +171,11 @@ const AdminPlacar = () => {
     setShowTimeVisitanteModal(false);
   };
 
-  // Seleção de time para gol
   const handleSelectTimeGol = (time) => {
     setNovoGol({...novoGol, time: time.nome});
     const timeObj = timesJogando.find(t => t.nome === time.nome);
     setAtletasDisponiveis(timeObj?.atletas || []);
     setShowTimeGolModal(false);
-    // Abre automaticamente modal de jogador
     if (timeObj?.atletas && timeObj.atletas.length > 0) {
       setTimeout(() => setShowJogadorGolModal(true), 300);
     }
@@ -121,7 +186,6 @@ const AdminPlacar = () => {
     setShowJogadorGolModal(false);
   };
 
-  // Seleção de time para cartão amarelo
   const handleSelectTimeCartaoAmarelo = (time) => {
     setNovoCartaoAmarelo({...novoCartaoAmarelo, time: time.nome});
     const timeObj = timesJogando.find(t => t.nome === time.nome);
@@ -137,7 +201,6 @@ const AdminPlacar = () => {
     setShowJogadorCartaoAmareloModal(false);
   };
 
-  // Seleção de time para cartão vermelho
   const handleSelectTimeCartaoVermelho = (time) => {
     setNovoCartaoVermelho({...novoCartaoVermelho, time: time.nome});
     const timeObj = timesJogando.find(t => t.nome === time.nome);
@@ -234,12 +297,14 @@ const AdminPlacar = () => {
       if (editingPlacar) {
         const result = await updatePlacar(editingPlacar.id, formData);
         if (result.success) {
+          setHasUnsavedChanges(false); // ✅ ADICIONADO
           Alert.alert('Sucesso', 'Placar atualizado com sucesso!');
           setEditingPlacar(null);
         }
       } else {
         const result = await addPlacar(formData);
         if (result.success) {
+          setHasUnsavedChanges(false); // ✅ ADICIONADO
           Alert.alert('Sucesso', 'Placar adicionado com sucesso!');
         }
       }
@@ -325,6 +390,7 @@ const AdminPlacar = () => {
   };
 
   const handleCancel = () => {
+    setHasUnsavedChanges(false); // ✅ ADICIONADO
     setShowForm(false);
     setShowAdvancedForm(false);
     setEditingPlacar(null);
@@ -349,7 +415,6 @@ const AdminPlacar = () => {
     }
   };
 
-  // Modal de Seleção de Clube
   const ClubeSelectModal = ({ visible, onClose, onSelect, selectedId, title }) => (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
@@ -388,7 +453,6 @@ const AdminPlacar = () => {
     </Modal>
   );
 
-  // Modal de Seleção de Time (dos 2 jogando)
   const TimeSelectModal = ({ visible, onClose, onSelect, title }) => (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
@@ -417,7 +481,6 @@ const AdminPlacar = () => {
     </Modal>
   );
 
-  // Modal de Seleção de Jogador
   const JogadorSelectModal = ({ visible, onClose, onSelect, title }) => (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
@@ -471,7 +534,6 @@ const AdminPlacar = () => {
         </TouchableOpacity>
       </View>
 
-      {/* ✅ SÓ MOSTRA SEARCH BAR SE NÃO ESTIVER NO FORMULÁRIO */}
       {!showForm && (
         <View style={styles.searchContainer}>
           <FontAwesome5 name="search" size={20} color="#666" />
@@ -490,7 +552,6 @@ const AdminPlacar = () => {
             {editingPlacar ? 'Editar Placar' : 'Adicionar Novo Placar'}
           </Text>
 
-          {/* FORMULÁRIO BÁSICO */}
           <View style={styles.formRow}>
             <View style={styles.formField}>
               <Text style={styles.label}>Time Casa *</Text>
@@ -602,7 +663,6 @@ const AdminPlacar = () => {
             </View>
           </View>
 
-          {/* BOTÃO PARA INFORMAÇÕES AVANÇADAS */}
           {formData.timeCasaId && formData.timeVisitanteId && (
             <TouchableOpacity
               style={styles.advancedButton}
@@ -624,10 +684,8 @@ const AdminPlacar = () => {
             </TouchableOpacity>
           )}
 
-          {/* FORMULÁRIO AVANÇADO */}
           {showAdvancedForm && (
             <View style={styles.advancedSection}>
-              {/* Link do Vídeo */}
               <View style={styles.formField}>
                 <View style={styles.labelRow}>
                   <FontAwesome5 name="video" size={14} color="#667eea" />
@@ -642,7 +700,6 @@ const AdminPlacar = () => {
                 />
               </View>
 
-              {/* Gols */}
               <View style={styles.advancedSubsection}>
                 <View style={styles.subsectionHeader}>
                   <FontAwesome5 name="futbol" size={16} color="#28a745" />
@@ -704,7 +761,6 @@ const AdminPlacar = () => {
                 </View>
               </View>
 
-              {/* Cartões Amarelos */}
               <View style={styles.advancedSubsection}>
                 <View style={styles.subsectionHeader}>
                   <View style={[styles.cartaoMini, { backgroundColor: '#ffc107' }]} />
@@ -766,7 +822,6 @@ const AdminPlacar = () => {
                 </View>
               </View>
 
-              {/* Cartões Vermelhos */}
               <View style={styles.advancedSubsection}>
                 <View style={styles.subsectionHeader}>
                   <View style={[styles.cartaoMini, { backgroundColor: '#dc3545' }]} />
@@ -830,7 +885,6 @@ const AdminPlacar = () => {
             </View>
           )}
 
-          {/* Detalhes Gerais */}
           <View style={styles.formField}>
             <Text style={styles.label}>Detalhes Gerais</Text>
             <TextInput
@@ -856,7 +910,6 @@ const AdminPlacar = () => {
         </View>
       )}
 
-      {/* ✅ Lista de Placares - SÓ MOSTRA SE NÃO ESTIVER NO FORMULÁRIO */}
       {!showForm && (
         <View style={styles.placaresContainer}>
           {filteredPlacares.length > 0 ? (
@@ -950,7 +1003,6 @@ const AdminPlacar = () => {
         </View>
       )}
 
-      {/* Modais */}
       <ClubeSelectModal
         visible={showTimeCasaModal}
         onClose={() => setShowTimeCasaModal(false)}
@@ -967,7 +1019,6 @@ const AdminPlacar = () => {
         title="Selecione o Time Visitante"
       />
 
-      {/* Modais de Gol */}
       <TimeSelectModal
         visible={showTimeGolModal}
         onClose={() => setShowTimeGolModal(false)}
@@ -982,7 +1033,6 @@ const AdminPlacar = () => {
         title="Quem fez o gol?"
       />
 
-      {/* Modais de Cartão Amarelo */}
       <TimeSelectModal
         visible={showTimeCartaoAmareloModal}
         onClose={() => setShowTimeCartaoAmareloModal(false)}
@@ -997,7 +1047,6 @@ const AdminPlacar = () => {
         title="Quem levou o cartão amarelo?"
       />
 
-      {/* Modais de Cartão Vermelho */}
       <TimeSelectModal
         visible={showTimeCartaoVermelhoModal}
         onClose={() => setShowTimeCartaoVermelhoModal(false)}
