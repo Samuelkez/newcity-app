@@ -90,6 +90,7 @@ export default function ClubeDetalhes({ route, navigation }) {
           <View>
             {/* Cards de informações */}
             <View style={styles.infoGrid}>
+              {/* ✅ CARD DE FUNDAÇÃO FORMATADO */}
               {clube.anoFundacao && (
                 <View style={styles.infoCard}>
                   <FontAwesome5 name="calendar-alt" size={24} color="#667eea" />
@@ -389,10 +390,11 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   infoCardValue: {
-    fontSize: 20,
+    fontSize: 16,
     fontWeight: 'bold',
     color: '#333',
     marginTop: 4,
+    textAlign: 'center',
   },
   section: {
     marginBottom: 16,

@@ -1,22 +1,31 @@
+// Instalar dependências necessárias:
+// npm install @react-native-community/datetimepicker
+
 import React, { useState, useRef } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Image, Alert, ActivityIndicator, Platform } from 'react-native';
 import { useData } from '../../contexts/DataContext';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { pickImageFromGallery, takePhoto, compressAndConvertToBase64, getBase64Size, formatBytes } from '../../utils/imageUtils';
+import DateTimePicker from '@react-native-community/datetimepicker';
 
 const AdminClubes = () => {
   const { clubes, addClube, updateClube, deleteClube } = useData();
-  const scrollViewRef = useRef(null); // ✅ REF PARA O SCROLLVIEW
+  const scrollViewRef = useRef(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editingClube, setEditingClube] = useState(null);
   const [isUploading, setIsUploading] = useState(false);
+  
+  // ✅ ESTADO PARA O DATEPICKER
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [tempDate, setTempDate] = useState(new Date());
+  
   const [formData, setFormData] = useState({
     nome: '',
     apelido: '',
     cidade: '',
     estado: '',
-    anoFundacao: '',
+    anoFundacao: '', // Vai armazenar no formato DD/MM/AAAA
     titulos: '',
     historia: '',
     estadio: '',
@@ -31,13 +40,54 @@ const AdminClubes = () => {
     foto: ''
   });
 
-  // ✅ ESTADO PARA EDIÇÃO DE ATLETA
   const [editingAtleta, setEditingAtleta] = useState(null);
 
   const filteredClubes = clubes.filter(clube =>
     clube.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
     clube.cidade.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  // ✅ FUNÇÃO PARA FORMATAR DATA PARA DD/MM/AAAA
+  const formatarData = (date) => {
+    const dia = String(date.getDate()).padStart(2, '0');
+    const mes = String(date.getMonth() + 1).padStart(2, '0');
+    const ano = date.getFullYear();
+    return `${dia}/${mes}/${ano}`;
+  };
+
+  // ✅ FUNÇÃO PARA CONVERTER DD/MM/AAAA PARA DATE
+  const parseData = (dataString) => {
+    if (!dataString || !dataString.includes('/')) return new Date();
+    const [dia, mes, ano] = dataString.split('/');
+    return new Date(parseInt(ano), parseInt(mes) - 1, parseInt(dia));
+  };
+
+  // ✅ HANDLER DO DATEPICKER
+  const handleDateChange = (event, selectedDate) => {
+    if (Platform.OS === 'android') {
+      setShowDatePicker(false);
+    }
+    
+    if (selectedDate) {
+      setTempDate(selectedDate);
+      if (Platform.OS === 'android' || event.type === 'set') {
+        const dataFormatada = formatarData(selectedDate);
+        setFormData({...formData, anoFundacao: dataFormatada});
+        console.log('📅 Data selecionada:', dataFormatada);
+      }
+    }
+  };
+
+  // ✅ ABRIR DATEPICKER
+  const abrirDatePicker = () => {
+    // Se já tem data, usar ela, senão usar data atual
+    if (formData.anoFundacao) {
+      setTempDate(parseData(formData.anoFundacao));
+    } else {
+      setTempDate(new Date());
+    }
+    setShowDatePicker(true);
+  };
 
   // Função para selecionar foto do clube
   const handleSelectClubePhoto = async () => {
@@ -50,29 +100,22 @@ const AdminClubes = () => {
           onPress: async () => {
             setIsUploading(true);
             const uri = await pickImageFromGallery();
-            console.log('📷 [CLUBE] URI da imagem:', uri);
             
             if (uri) {
               try {
                 const base64 = await compressAndConvertToBase64(uri, 800, 0.7);
                 const size = getBase64Size(base64);
                 
-                console.log('📊 [CLUBE] Tamanho:', formatBytes(size));
-                console.log('✅ [CLUBE] Base64 (100 chars):', base64.substring(0, 100));
-                
                 if (size > 1 * 1024 * 1024) {
                   Alert.alert('Erro', `Imagem muito grande (${formatBytes(size)}). Tente uma imagem menor.`);
                 } else {
                   setFormData({...formData, fotoClube: base64});
-                  console.log('✅ [CLUBE] Foto salva no formData!');
                   Alert.alert('Sucesso', 'Imagem carregada!');
                 }
               } catch (error) {
                 console.error('❌ [CLUBE] Erro ao processar:', error);
                 Alert.alert('Erro', 'Erro ao processar imagem.');
               }
-            } else {
-              console.log('❌ [CLUBE] Nenhuma URI retornada');
             }
             setIsUploading(false);
           }
@@ -82,28 +125,22 @@ const AdminClubes = () => {
           onPress: async () => {
             setIsUploading(true);
             const uri = await takePhoto();
-            console.log('📷 [CLUBE-CAM] URI:', uri);
             
             if (uri) {
               try {
                 const base64 = await compressAndConvertToBase64(uri, 800, 0.7);
                 const size = getBase64Size(base64);
                 
-                console.log('📊 [CLUBE-CAM] Tamanho:', formatBytes(size));
-                
                 if (size > 1 * 1024 * 1024) {
                   Alert.alert('Erro', `Imagem muito grande (${formatBytes(size)}). Tente uma imagem menor.`);
                 } else {
                   setFormData({...formData, fotoClube: base64});
-                  console.log('✅ [CLUBE-CAM] Foto salva!');
                   Alert.alert('Sucesso', 'Foto tirada!');
                 }
               } catch (error) {
                 console.error('❌ [CLUBE-CAM] Erro:', error);
                 Alert.alert('Erro', 'Erro ao processar foto.');
               }
-            } else {
-              console.log('❌ [CLUBE-CAM] Nenhuma URI');
             }
             setIsUploading(false);
           }
@@ -125,31 +162,22 @@ const AdminClubes = () => {
             setIsUploading(true);
             const uri = await pickImageFromGallery();
             
-            console.log('🔍 [ATLETA] URI da foto:', uri);
-            
             if (uri) {
               try {
                 const base64 = await compressAndConvertToBase64(uri, 400, 0.6);
                 const size = getBase64Size(base64);
-                
-                console.log('📊 [ATLETA] Tamanho:', formatBytes(size));
-                console.log('✅ [ATLETA] Base64 (100 chars):', base64.substring(0, 100));
                 
                 if (size > 500 * 1024) {
                   Alert.alert('Erro', `Imagem muito grande (${formatBytes(size)}). Tente uma imagem menor.`);
                 } else {
                   const novoAtleta = {...newAtleta, foto: base64};
                   setNewAtleta(novoAtleta);
-                  console.log('✅ [ATLETA] Foto salva em newAtleta!');
-                  console.log('🔍 [ATLETA] newAtleta.foto existe?', novoAtleta.foto ? 'SIM' : 'NÃO');
                   Alert.alert('Sucesso', 'Imagem carregada!');
                 }
               } catch (error) {
                 console.error('❌ [ATLETA] Erro ao processar:', error);
                 Alert.alert('Erro', 'Erro ao processar imagem.');
               }
-            } else {
-              console.log('❌ [ATLETA] Nenhuma URI retornada');
             }
             setIsUploading(false);
           }
@@ -160,28 +188,21 @@ const AdminClubes = () => {
             setIsUploading(true);
             const uri = await takePhoto();
             
-            console.log('🔍 [ATLETA-CAM] URI:', uri);
-            
             if (uri) {
               try {
                 const base64 = await compressAndConvertToBase64(uri, 400, 0.6);
                 const size = getBase64Size(base64);
                 
-                console.log('📊 [ATLETA-CAM] Tamanho:', formatBytes(size));
-                
                 if (size > 500 * 1024) {
                   Alert.alert('Erro', `Imagem muito grande (${formatBytes(size)}). Tente uma imagem menor.`);
                 } else {
                   setNewAtleta({...newAtleta, foto: base64});
-                  console.log('✅ [ATLETA-CAM] Foto salva!');
                   Alert.alert('Sucesso', 'Foto tirada!');
                 }
               } catch (error) {
                 console.error('❌ [ATLETA-CAM] Erro:', error);
                 Alert.alert('Erro', 'Erro ao processar foto.');
               }
-            } else {
-              console.log('❌ [ATLETA-CAM] Nenhuma URI');
             }
             setIsUploading(false);
           }
@@ -192,17 +213,11 @@ const AdminClubes = () => {
   };
 
   const handleAddAtleta = () => {
-    console.log('🏃 ========== ADICIONANDO ATLETA ==========');
-    console.log('📋 newAtleta completo:', newAtleta);
-    console.log('📸 newAtleta.foto existe?', newAtleta.foto ? 'SIM' : 'NÃO');
-    console.log('📸 newAtleta.foto (primeiros 100):', newAtleta.foto?.substring(0, 100) || 'VAZIO');
-    
     if (!newAtleta.nome || !newAtleta.posicao) {
       Alert.alert('Erro', 'Nome e posição são obrigatórios');
       return;
     }
 
-    // ✅ SE ESTIVER EDITANDO, ATUALIZA O ATLETA EXISTENTE
     if (editingAtleta) {
       setFormData(prev => ({
         ...prev,
@@ -215,24 +230,11 @@ const AdminClubes = () => {
       Alert.alert('Sucesso', 'Atleta atualizado!');
       setEditingAtleta(null);
     } else {
-      // ✅ SENÃO, ADICIONA UM NOVO ATLETA
       const atletaComId = { ...newAtleta, id: Date.now() };
-      console.log('✅ Atleta com ID criado');
-      console.log('📸 atletaComId.foto existe?', atletaComId.foto ? 'SIM' : 'NÃO');
-
-      setFormData(prev => {
-        const novoFormData = {
-          ...prev,
-          atletas: [...prev.atletas, atletaComId]
-        };
-        console.log('📋 Total de atletas agora:', novoFormData.atletas.length);
-        console.log('👤 Último atleta adicionado:', {
-          nome: atletaComId.nome,
-          temFoto: atletaComId.foto ? 'SIM' : 'NÃO'
-        });
-        return novoFormData;
-      });
-
+      setFormData(prev => ({
+        ...prev,
+        atletas: [...prev.atletas, atletaComId]
+      }));
       Alert.alert('Sucesso', 'Atleta adicionado!');
     }
 
@@ -242,13 +244,9 @@ const AdminClubes = () => {
       numero: '',
       foto: ''
     });
-
-    console.log('========== FIM ADICIONAR/EDITAR ATLETA ==========');
   };
 
-  // ✅ FUNÇÃO PARA EDITAR ATLETA COM SCROLL AUTOMÁTICO
   const handleEditAtleta = (atleta) => {
-    console.log('✏️ Editando atleta:', atleta.nome);
     setEditingAtleta(atleta);
     setNewAtleta({
       nome: atleta.nome,
@@ -257,13 +255,11 @@ const AdminClubes = () => {
       foto: atleta.foto || ''
     });
     
-    // ✅ ROLA PARA O FORMULÁRIO APÓS 100ms
     setTimeout(() => {
       scrollViewRef.current?.scrollToEnd({ animated: true });
     }, 100);
   };
 
-  // ✅ FUNÇÃO PARA CANCELAR EDIÇÃO DE ATLETA
   const handleCancelEditAtleta = () => {
     setEditingAtleta(null);
     setNewAtleta({
@@ -301,52 +297,26 @@ const AdminClubes = () => {
       return;
     }
 
-    console.log('💾 ========== SALVANDO CLUBE ==========');
-    console.log('📋 Nome do clube:', formData.nome);
-    console.log('📸 Clube tem foto?', formData.fotoClube ? 'SIM' : 'NÃO');
-    console.log('👥 Total de atletas:', formData.atletas.length);
-    
-    // Verificar cada atleta
-    formData.atletas.forEach((atleta, index) => {
-      console.log(`\n👤 ATLETA ${index + 1}:`);
-      console.log(`   Nome: ${atleta.nome}`);
-      console.log(`   Posição: ${atleta.posicao}`);
-      console.log(`   Número: ${atleta.numero || 'sem número'}`);
-      console.log(`   Tem foto? ${atleta.foto ? 'SIM' : 'NÃO'}`);
-      if (atleta.foto) {
-        console.log(`   Foto (50 chars): ${atleta.foto.substring(0, 50)}...`);
-      }
-    });
-
-    console.log('\n📤 Enviando para Firestore...');
-
     try {
       if (editingClube) {
-        console.log('🔄 Modo: ATUALIZAR clube existente');
         const result = await updateClube(editingClube.id, formData);
         if (result.success) {
-          console.log('✅ Clube atualizado com sucesso!');
           Alert.alert('Sucesso', 'Clube atualizado com sucesso!');
           setEditingClube(null);
         } else {
-          console.error('❌ Erro ao atualizar:', result.error);
           Alert.alert('Erro', 'Erro ao atualizar clube. Tente novamente.');
         }
       } else {
-        console.log('➕ Modo: ADICIONAR novo clube');
         const result = await addClube(formData);
         if (result.success) {
-          console.log('✅ Clube adicionado! ID:', result.id);
           Alert.alert('Sucesso', 'Clube adicionado com sucesso!');
         } else {
-          console.error('❌ Erro ao adicionar:', result.error);
           Alert.alert('Erro', 'Erro ao adicionar clube. Tente novamente.');
         }
       }
 
       setShowForm(false);
       resetForm();
-      console.log('========== FIM SALVAR CLUBE ==========\n');
     } catch (error) {
       console.error('❌ ERRO CRÍTICO:', error);
       Alert.alert('Erro', 'Erro ao salvar clube. Tente novamente.');
@@ -354,7 +324,6 @@ const AdminClubes = () => {
   };
 
   const handleEdit = (clube) => {
-    console.log('✏️ Editando clube:', clube.nome);
     setEditingClube(clube);
     setFormData({
       nome: clube.nome || '',
@@ -368,7 +337,6 @@ const AdminClubes = () => {
       fotoClube: clube.fotoClube || '',
       atletas: clube.atletas || []
     });
-    console.log('📋 Atletas carregados:', clube.atletas?.length || 0);
     setShowForm(true);
   };
 
@@ -539,15 +507,29 @@ const AdminClubes = () => {
           </View>
 
           <View style={styles.formRow}>
+            {/* ✅ CAMPO DE DATA COM DATEPICKER */}
             <View style={styles.formField}>
-              <Text style={styles.label}>Ano de Fundação</Text>
-              <TextInput
-                style={styles.input}
-                value={formData.anoFundacao}
-                onChangeText={(text) => setFormData({...formData, anoFundacao: text})}
-                placeholder="Ex: 1895"
-                keyboardType="numeric"
-              />
+              <Text style={styles.label}>Data de Fundação</Text>
+              <TouchableOpacity 
+                style={styles.datePickerButton}
+                onPress={abrirDatePicker}
+              >
+                <FontAwesome5 name="calendar-alt" size={16} color="#667eea" />
+                <Text style={styles.datePickerText}>
+                  {formData.anoFundacao || 'Selecionar data'}
+                </Text>
+              </TouchableOpacity>
+              
+              {showDatePicker && (
+                <DateTimePicker
+                  value={tempDate}
+                  mode="date"
+                  display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                  onChange={handleDateChange}
+                  maximumDate={new Date()}
+                  locale="pt-BR"
+                />
+              )}
             </View>
             
             <View style={styles.formField}>
@@ -584,11 +566,10 @@ const AdminClubes = () => {
             />
           </View>
 
-          {/* Seção de Atletas */}
+          {/* Seção de Atletas (mantém igual) */}
           <View style={styles.atletasSection}>
             <Text style={styles.sectionTitle}>👥 Atletas da Temporada</Text>
             
-            {/* Lista de Atletas */}
             {formData.atletas.length > 0 && (
               <View style={styles.atletasList}>
                 <Text style={styles.subsectionTitle}>Atletas Cadastrados:</Text>
@@ -609,7 +590,6 @@ const AdminClubes = () => {
                       <Text style={styles.atletaPosicao}>{atleta.posicao}</Text>
                     </View>
                     <View style={styles.atletaActions}>
-                      {/* ✅ BOTÃO DE EDITAR ATLETA */}
                       <TouchableOpacity
                         style={styles.editAtletaButton}
                         onPress={() => handleEditAtleta(atleta)}
@@ -628,9 +608,8 @@ const AdminClubes = () => {
               </View>
             )}
 
-            {/* Formulário para adicionar/editar atleta */}
+            {/* Formulário atleta (mantém igual) */}
             <View style={styles.addAtletaCard}>
-              {/* ✅ INDICADOR DE MODO EDIÇÃO */}
               {editingAtleta && (
                 <View style={styles.editingBanner}>
                   <FontAwesome5 name="edit" size={14} color="#007bff" />
@@ -645,16 +624,12 @@ const AdminClubes = () => {
                 {editingAtleta ? 'Editar Atleta' : 'Adicionar Novo Atleta'}
               </Text>
               
-              {/* Foto do Atleta */}
               {newAtleta.foto && (
                 <View style={styles.atletaPhotoPreview}>
                   <Image source={{ uri: newAtleta.foto }} style={styles.atletaPhotoImage} />
                   <TouchableOpacity
                     style={styles.removePhotoButton}
-                    onPress={() => {
-                      console.log('🗑️ Removendo foto do atleta');
-                      setNewAtleta({...newAtleta, foto: ''});
-                    }}
+                    onPress={() => setNewAtleta({...newAtleta, foto: ''})}
                   >
                     <FontAwesome5 name="times" size={10} color="#fff" />
                   </TouchableOpacity>
@@ -727,7 +702,6 @@ const AdminClubes = () => {
                   </Text>
                 </TouchableOpacity>
                 
-                {/* ✅ BOTÃO CANCELAR EDIÇÃO */}
                 {editingAtleta && (
                   <TouchableOpacity
                     style={styles.cancelAtletaButton}
@@ -754,7 +728,7 @@ const AdminClubes = () => {
         </View>
       )}
 
-      {/* Clubes List - ✅ SÓ MOSTRA SE NÃO ESTIVER NO FORMULÁRIO */}
+      {/* Clubes List */}
       {!showForm && (
         <View style={styles.clubesContainer}>
           {filteredClubes.length > 0 ? (
@@ -858,6 +832,21 @@ const styles = StyleSheet.create({
   photoButton: { borderWidth: 1, borderColor: '#667eea', borderStyle: 'dashed', padding: 12, borderRadius: 8, alignItems: 'center', flexDirection: 'row', gap: 8 },
   photoButtonSmall: { borderWidth: 1, borderColor: '#667eea', borderStyle: 'dashed', padding: 8, borderRadius: 8, alignItems: 'center', flexDirection: 'row', gap: 6 },
   photoButtonText: { color: '#667eea', fontWeight: '500' },
+  // ✅ ESTILOS DO DATEPICKER
+  datePickerButton: {
+    borderWidth: 1,
+    borderColor: '#ddd',
+    borderRadius: 8,
+    padding: 12,
+    backgroundColor: '#f8f9fa',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  datePickerText: {
+    fontSize: 16,
+    color: '#333',
+  },
   formRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
   formField: { flex: 1 },
   input: { borderWidth: 1, borderColor: '#ddd', borderRadius: 8, padding: 12, fontSize: 16, backgroundColor: '#f8f9fa' },
@@ -872,12 +861,10 @@ const styles = StyleSheet.create({
   atletaNome: { fontSize: 16, fontWeight: '600', color: '#333' },
   atletaNumero: { fontSize: 14, color: '#666', marginTop: 2 },
   atletaPosicao: { fontSize: 14, color: '#666', marginTop: 2 },
-  // ✅ ESTILOS DOS BOTÕES DE AÇÃO DO ATLETA
   atletaActions: { flexDirection: 'row', gap: 8 },
   editAtletaButton: { padding: 8, backgroundColor: '#e3f2fd', borderRadius: 6 },
   removeAtletaButton: { padding: 8, backgroundColor: '#ffebee', borderRadius: 6 },
   addAtletaCard: { backgroundColor: '#f8f9fa', padding: 16, borderRadius: 8, borderWidth: 1, borderColor: '#ddd' },
-  // ✅ BANNER DE EDIÇÃO
   editingBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -896,11 +883,9 @@ const styles = StyleSheet.create({
   atletaPhotoPreview: { alignSelf: 'center', marginBottom: 12, position: 'relative' },
   atletaPhotoImage: { width: 80, height: 80, borderRadius: 40, borderWidth: 2, borderColor: '#667eea' },
   atletaFormRow: { flexDirection: 'row', gap: 12, marginBottom: 16 },
-  // ✅ CONTAINER DOS BOTÕES DO ATLETA
   atletaFormActions: { gap: 10 },
   addAtletaButton: { backgroundColor: '#667eea', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 8, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 },
   addAtletaButtonText: { color: '#fff', fontWeight: '600' },
-  // ✅ BOTÃO CANCELAR EDIÇÃO
   cancelAtletaButton: { backgroundColor: '#6c757d', paddingVertical: 12, paddingHorizontal: 16, borderRadius: 8, alignItems: 'center', flexDirection: 'row', justifyContent: 'center', gap: 8 },
   cancelAtletaButtonText: { color: '#fff', fontWeight: '600' },
   formActions: { flexDirection: 'row', gap: 12, marginTop: 24 },

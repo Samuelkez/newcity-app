@@ -74,10 +74,13 @@ export default function Clubes() {
                       </Text>
                     </View>
 
+                    {/* ✅ FORMATAÇÃO DA DATA */}
                     {clube.anoFundacao && (
                       <View style={styles.detalheItem}>
                         <FontAwesome5 name="calendar-alt" size={12} color="#666" />
-                        <Text style={styles.detalheText}>Fundado em {clube.anoFundacao}</Text>
+                        <Text style={styles.detalheText}>
+                          Fundado em {clube.anoFundacao}
+                        </Text>
                       </View>
                     )}
                   </View>

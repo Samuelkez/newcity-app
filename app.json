@@ -43,7 +43,8 @@
           "photosPermission": "O NewCity precisa acessar suas fotos para adicionar escudos dos clubes e fotos dos atletas.",
           "cameraPermission": "O NewCity precisa acessar a câmera para tirar fotos dos escudos e atletas."
         }
-      ]
+      ],
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "eas": {
