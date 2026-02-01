@@ -5,7 +5,7 @@ import { useData } from '../../contexts/DataContext';
 import { FontAwesome5 } from '@expo/vector-icons';
 
 const AdminPlacar = () => {
-  const navigation = useNavigation(); // ✅ ADICIONADO
+  const navigation = useNavigation();
   const { placares, clubes, addPlacar, updatePlacar, deletePlacar } = useData();
   const [searchTerm, setSearchTerm] = useState('');
   const [showForm, setShowForm] = useState(false);
@@ -13,7 +13,12 @@ const AdminPlacar = () => {
   const [showTimeCasaModal, setShowTimeCasaModal] = useState(false);
   const [showTimeVisitanteModal, setShowTimeVisitanteModal] = useState(false);
   const [showAdvancedForm, setShowAdvancedForm] = useState(false);
-  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false); // ✅ ADICIONADO
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  
+  // ✅ ESTADOS PARA "OUTRO CLUBE"
+  const [showOutroTimeCasaModal, setShowOutroTimeCasaModal] = useState(false);
+  const [showOutroTimeVisitanteModal, setShowOutroTimeVisitanteModal] = useState(false);
+  const [nomeOutroTime, setNomeOutroTime] = useState('');
   
   const [showTimeGolModal, setShowTimeGolModal] = useState(false);
   const [showJogadorGolModal, setShowJogadorGolModal] = useState(false);
@@ -61,7 +66,6 @@ const AdminPlacar = () => {
     }
   }, [formData.timeCasaId, formData.timeVisitanteId, clubes]);
 
-  // ✅ BLOQUEAR NAVEGAÇÃO SE HOUVER MUDANÇAS NÃO SALVAS
   useEffect(() => {
     const unsubscribe = navigation.addListener('beforeRemove', (e) => {
       if (!hasUnsavedChanges || !showForm) {
@@ -104,7 +108,6 @@ const AdminPlacar = () => {
     return unsubscribe;
   }, [navigation, hasUnsavedChanges, showForm]);
 
-  // ✅ DETECTAR MUDANÇAS NO FORMULÁRIO
   useEffect(() => {
     if (showForm) {
       const temMudancas = 
@@ -157,7 +160,7 @@ const AdminPlacar = () => {
     setFormData({
       ...formData, 
       timeCasa: clube.nome,
-      timeCasaId: clube.id
+      timeCasaId: clube.id || ''
     });
     setShowTimeCasaModal(false);
   };
@@ -166,10 +169,27 @@ const AdminPlacar = () => {
     setFormData({
       ...formData, 
       timeVisitante: clube.nome,
-      timeVisitanteId: clube.id
+      timeVisitanteId: clube.id || ''
     });
     setShowTimeVisitanteModal(false);
   };
+
+  // ✅ FUNÇÕES PARA CONFIRMAR OUTRO CLUBE
+  const handleConfirmOutroTimeCasa = (nomeTime) => {
+    setFormData({
+      ...formData,
+      timeCasa: nomeTime,
+      timeCasaId: ''
+    });
+  };
+
+  const handleConfirmOutroTimeVisitante = (nomeTime) => {
+    setFormData({
+      ...formData,
+      timeVisitante: nomeTime,
+      timeVisitanteId: ''
+    });
+  };// CONTINUAÇÃO DO AdminPlacar.js - PARTE 2
 
   const handleSelectTimeGol = (time) => {
     setNovoGol({...novoGol, time: time.nome});
@@ -297,14 +317,14 @@ const AdminPlacar = () => {
       if (editingPlacar) {
         const result = await updatePlacar(editingPlacar.id, formData);
         if (result.success) {
-          setHasUnsavedChanges(false); // ✅ ADICIONADO
+          setHasUnsavedChanges(false);
           Alert.alert('Sucesso', 'Placar atualizado com sucesso!');
           setEditingPlacar(null);
         }
       } else {
         const result = await addPlacar(formData);
         if (result.success) {
-          setHasUnsavedChanges(false); // ✅ ADICIONADO
+          setHasUnsavedChanges(false);
           Alert.alert('Sucesso', 'Placar adicionado com sucesso!');
         }
       }
@@ -390,7 +410,7 @@ const AdminPlacar = () => {
   };
 
   const handleCancel = () => {
-    setHasUnsavedChanges(false); // ✅ ADICIONADO
+    setHasUnsavedChanges(false);
     setShowForm(false);
     setShowAdvancedForm(false);
     setEditingPlacar(null);
@@ -415,7 +435,8 @@ const AdminPlacar = () => {
     }
   };
 
-  const ClubeSelectModal = ({ visible, onClose, onSelect, selectedId, title }) => (
+  // ✅ MODAL DE SELEÇÃO DE CLUBE COM BOTÃO "OUTRO CLUBE"
+  const ClubeSelectModal = ({ visible, onClose, onSelect, selectedId, title, isTimeCasa }) => (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
@@ -432,22 +453,102 @@ const AdminPlacar = () => {
               <Text style={styles.emptyClubesText}>Nenhum clube cadastrado!</Text>
             </View>
           ) : (
-            <ScrollView style={styles.clubesList}>
-              {clubes.map((clube) => (
-                <TouchableOpacity
-                  key={clube.id}
-                  style={[styles.clubeItem, selectedId === clube.id && styles.clubeItemSelected]}
-                  onPress={() => onSelect(clube)}
-                >
-                  <View style={styles.clubeItemContent}>
-                    <Text style={styles.clubeItemName}>{clube.nome}</Text>
-                    {clube.apelido && <Text style={styles.clubeItemNickname}>"{clube.apelido}"</Text>}
-                  </View>
-                  {selectedId === clube.id && <FontAwesome5 name="check-circle" size={20} color="#28a745" />}
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
+            <>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionHeaderText}>📋 Clubes Cadastrados:</Text>
+              </View>
+              
+              <ScrollView style={styles.clubesList}>
+                {clubes.map((clube) => (
+                  <TouchableOpacity
+                    key={clube.id}
+                    style={[styles.clubeItem, selectedId === clube.id && styles.clubeItemSelected]}
+                    onPress={() => onSelect(clube)}
+                  >
+                    <View style={styles.clubeItemContent}>
+                      <Text style={styles.clubeItemName}>{clube.nome}</Text>
+                      {clube.apelido && <Text style={styles.clubeItemNickname}>"{clube.apelido}"</Text>}
+                    </View>
+                    {selectedId === clube.id && <FontAwesome5 name="check-circle" size={20} color="#28a745" />}
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </>
           )}
+
+          {/* ✅ BOTÃO "OUTRO CLUBE" */}
+          <TouchableOpacity
+            style={styles.outroTimeButton}
+            onPress={() => {
+              onClose();
+              if (isTimeCasa) {
+                setShowOutroTimeCasaModal(true);
+              } else {
+                setShowOutroTimeVisitanteModal(true);
+              }
+            }}
+          >
+            <FontAwesome5 name="plus-circle" size={20} color="#667eea" />
+            <Text style={styles.outroTimeButtonText}>Outro Clube (Digitar Manualmente)</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+
+  // ✅ MODAL PARA DIGITAR NOME MANUALMENTE
+  const OutroTimeModal = ({ visible, onClose, onConfirm, title }) => (
+    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
+      <View style={styles.modalOverlay}>
+        <View style={styles.smallModalContent}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>{title}</Text>
+            <TouchableOpacity onPress={onClose}>
+              <FontAwesome5 name="times" size={20} color="#666" />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.modalBody}>
+            <Text style={styles.label}>Nome do Time:</Text>
+            <TextInput
+              style={styles.input}
+              value={nomeOutroTime}
+              onChangeText={setNomeOutroTime}
+              placeholder="Ex: Fluminense F.C."
+              autoFocus
+            />
+            
+            <Text style={styles.helperText}>
+              💡 Use esta opção para times visitantes ou que ainda não estão cadastrados no app.
+            </Text>
+          </View>
+
+          <View style={styles.modalActions}>
+            <TouchableOpacity 
+              style={styles.cancelModalButton} 
+              onPress={() => {
+                setNomeOutroTime('');
+                onClose();
+              }}
+            >
+              <Text style={styles.cancelModalButtonText}>Cancelar</Text>
+            </TouchableOpacity>
+            
+            <TouchableOpacity 
+              style={styles.confirmModalButton} 
+              onPress={() => {
+                if (nomeOutroTime.trim() === '') {
+                  Alert.alert('Erro', 'Digite o nome do time!');
+                  return;
+                }
+                onConfirm(nomeOutroTime.trim());
+                setNomeOutroTime('');
+                onClose();
+              }}
+            >
+              <Text style={styles.confirmModalButtonText}>Confirmar</Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </View>
     </Modal>
@@ -519,7 +620,7 @@ const AdminPlacar = () => {
         </View>
       </View>
     </Modal>
-  );
+  );// CONTINUAÇÃO DO AdminPlacar.js - PARTE 3 (JSX e Renderização)
 
   return (
     <ScrollView style={styles.container}>
@@ -1003,12 +1104,14 @@ const AdminPlacar = () => {
         </View>
       )}
 
+      {/* ✅ MODAIS COM BOTÃO "OUTRO CLUBE" */}
       <ClubeSelectModal
         visible={showTimeCasaModal}
         onClose={() => setShowTimeCasaModal(false)}
         onSelect={handleSelectTimeCasa}
         selectedId={formData.timeCasaId}
         title="Selecione o Time Casa"
+        isTimeCasa={true}
       />
 
       <ClubeSelectModal
@@ -1017,6 +1120,22 @@ const AdminPlacar = () => {
         onSelect={handleSelectTimeVisitante}
         selectedId={formData.timeVisitanteId}
         title="Selecione o Time Visitante"
+        isTimeCasa={false}
+      />
+
+      {/* ✅ MODAIS PARA DIGITAR NOME MANUALMENTE */}
+      <OutroTimeModal
+        visible={showOutroTimeCasaModal}
+        onClose={() => setShowOutroTimeCasaModal(false)}
+        onConfirm={handleConfirmOutroTimeCasa}
+        title="Digite o Time Casa"
+      />
+
+      <OutroTimeModal
+        visible={showOutroTimeVisitanteModal}
+        onClose={() => setShowOutroTimeVisitanteModal(false)}
+        onConfirm={handleConfirmOutroTimeVisitante}
+        title="Digite o Time Visitante"
       />
 
       <TimeSelectModal
@@ -1062,7 +1181,7 @@ const AdminPlacar = () => {
       />
     </ScrollView>
   );
-};
+};// CONTINUAÇÃO DO AdminPlacar.js - PARTE 4 FINAL (Estilos)
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f5f5' },
@@ -1269,6 +1388,86 @@ const styles = StyleSheet.create({
     borderBottomColor: '#eee',
   },
   modalTitle: { fontSize: 18, fontWeight: 'bold', color: '#333' },
+  // ✅ ESTILOS PARA "OUTRO CLUBE"
+  sectionHeader: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    backgroundColor: '#f8f9fa',
+    borderBottomWidth: 1,
+    borderBottomColor: '#eee',
+  },
+  sectionHeaderText: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#333',
+  },
+  outroTimeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+    padding: 16,
+    margin: 16,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#667eea',
+    borderStyle: 'dashed',
+  },
+  outroTimeButtonText: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#667eea',
+  },
+  smallModalContent: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    margin: 20,
+    maxWidth: 400,
+    alignSelf: 'center',
+    width: '90%',
+  },
+  modalBody: {
+    padding: 20,
+  },
+  helperText: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 12,
+    fontStyle: 'italic',
+    lineHeight: 18,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    gap: 12,
+    padding: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#eee',
+  },
+  cancelModalButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: '#f8f9fa',
+    alignItems: 'center',
+  },
+  cancelModalButtonText: {
+    color: '#666',
+    fontWeight: '600',
+    fontSize: 15,
+  },
+  confirmModalButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 8,
+    backgroundColor: '#667eea',
+    alignItems: 'center',
+  },
+  confirmModalButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 15,
+  },
   clubesList: { padding: 16 },
   clubeItem: {
     flexDirection: 'row',
