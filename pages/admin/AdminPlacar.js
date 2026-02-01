@@ -515,7 +515,6 @@ const AdminPlacar = () => {
               value={nomeOutroTime}
               onChangeText={setNomeOutroTime}
               placeholder="Ex: Fluminense F.C."
-              autoFocus
             />
             
             <Text style={styles.helperText}>
