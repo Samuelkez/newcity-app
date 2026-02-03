@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert, Modal } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Alert, Modal, KeyboardAvoidingView, Platform } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useData } from '../../contexts/DataContext';
 import { FontAwesome5 } from '@expo/vector-icons';
@@ -15,10 +15,10 @@ const AdminPlacar = () => {
   const [showAdvancedForm, setShowAdvancedForm] = useState(false);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
   
-  // ✅ ESTADOS PARA "OUTRO CLUBE"
   const [showOutroTimeCasaModal, setShowOutroTimeCasaModal] = useState(false);
   const [showOutroTimeVisitanteModal, setShowOutroTimeVisitanteModal] = useState(false);
-  const [nomeOutroTime, setNomeOutroTime] = useState('');
+  const [nomeOutroTimeCasa, setNomeOutroTimeCasa] = useState('');
+  const [nomeOutroTimeVisitante, setNomeOutroTimeVisitante] = useState('');
   
   const [showTimeGolModal, setShowTimeGolModal] = useState(false);
   const [showJogadorGolModal, setShowJogadorGolModal] = useState(false);
@@ -174,7 +174,6 @@ const AdminPlacar = () => {
     setShowTimeVisitanteModal(false);
   };
 
-  // ✅ FUNÇÕES PARA CONFIRMAR OUTRO CLUBE
   const handleConfirmOutroTimeCasa = (nomeTime) => {
     setFormData({
       ...formData,
@@ -189,7 +188,7 @@ const AdminPlacar = () => {
       timeVisitante: nomeTime,
       timeVisitanteId: ''
     });
-  };// CONTINUAÇÃO DO AdminPlacar.js - PARTE 2
+  };
 
   const handleSelectTimeGol = (time) => {
     setNovoGol({...novoGol, time: time.nome});
@@ -435,7 +434,6 @@ const AdminPlacar = () => {
     }
   };
 
-  // ✅ MODAL DE SELEÇÃO DE CLUBE COM BOTÃO "OUTRO CLUBE"
   const ClubeSelectModal = ({ visible, onClose, onSelect, selectedId, title, isTimeCasa }) => (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalOverlay}>
@@ -476,7 +474,6 @@ const AdminPlacar = () => {
             </>
           )}
 
-          {/* ✅ BOTÃO "OUTRO CLUBE" */}
           <TouchableOpacity
             style={styles.outroTimeButton}
             onPress={() => {
@@ -496,62 +493,129 @@ const AdminPlacar = () => {
     </Modal>
   );
 
-  // ✅ MODAL PARA DIGITAR NOME MANUALMENTE
-  const OutroTimeModal = ({ visible, onClose, onConfirm, title }) => (
-    <Modal visible={visible} transparent={true} animationType="fade" onRequestClose={onClose}>
-      <View style={styles.modalOverlay}>
-        <View style={styles.smallModalContent}>
-          <View style={styles.modalHeader}>
-            <Text style={styles.modalTitle}>{title}</Text>
-            <TouchableOpacity onPress={onClose}>
-              <FontAwesome5 name="times" size={20} color="#666" />
-            </TouchableOpacity>
-          </View>
+  const OutroTimeCasaModal = ({ visible, onClose, onConfirm, title }) => {
+  const inputRef = useRef('');
+  
+  return (
+    <Modal 
+      visible={visible} 
+      animationType="slide" 
+      onRequestClose={onClose}
+    >
+      <View style={{ flex: 1, backgroundColor: '#fff' }}>
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>{title}</Text>
+          <TouchableOpacity onPress={onClose}>
+            <FontAwesome5 name="times" size={20} color="#666" />
+          </TouchableOpacity>
+        </View>
 
-          <View style={styles.modalBody}>
-            <Text style={styles.label}>Nome do Time:</Text>
-            <TextInput
-              style={styles.input}
-              value={nomeOutroTime}
-              onChangeText={setNomeOutroTime}
-              placeholder="Ex: Fluminense F.C."
-            />
-            
-            <Text style={styles.helperText}>
-              💡 Use esta opção para times visitantes ou que ainda não estão cadastrados no app.
-            </Text>
-          </View>
+        <View style={styles.modalBody}>
+          <Text style={styles.label}>Nome do Time Casa:</Text>
+          <TextInput
+            style={styles.input}
+            onChangeText={(text) => { inputRef.current = text; }}
+            placeholder="Ex: Fluminense F.C."
+            defaultValue=""
+          />
+          
+          <Text style={styles.helperText}>
+            💡 Use esta opção para times visitantes ou que ainda não estão cadastrados no app.
+          </Text>
+        </View>
 
-          <View style={styles.modalActions}>
-            <TouchableOpacity 
-              style={styles.cancelModalButton} 
-              onPress={() => {
-                setNomeOutroTime('');
-                onClose();
-              }}
-            >
-              <Text style={styles.cancelModalButtonText}>Cancelar</Text>
-            </TouchableOpacity>
-            
-            <TouchableOpacity 
-              style={styles.confirmModalButton} 
-              onPress={() => {
-                if (nomeOutroTime.trim() === '') {
-                  Alert.alert('Erro', 'Digite o nome do time!');
-                  return;
-                }
-                onConfirm(nomeOutroTime.trim());
-                setNomeOutroTime('');
-                onClose();
-              }}
-            >
-              <Text style={styles.confirmModalButtonText}>Confirmar</Text>
-            </TouchableOpacity>
-          </View>
+        <View style={styles.modalActions}>
+          <TouchableOpacity 
+            style={styles.cancelModalButton} 
+            onPress={() => {
+              inputRef.current = '';
+              onClose();
+            }}
+          >
+            <Text style={styles.cancelModalButtonText}>Cancelar</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.confirmModalButton} 
+            onPress={() => {
+              if (inputRef.current.trim() === '') {
+                Alert.alert('Erro', 'Digite o nome do time!');
+                return;
+              }
+              onConfirm(inputRef.current.trim());
+              inputRef.current = '';
+              onClose();
+            }}
+          >
+            <Text style={styles.confirmModalButtonText}>Confirmar</Text>
+          </TouchableOpacity>
         </View>
       </View>
     </Modal>
   );
+};
+
+  const OutroTimeVisitanteModal = ({ visible, onClose, onConfirm, title }) => {
+  const inputRef = useRef('');
+  
+  return (
+    <Modal 
+      visible={visible} 
+      animationType="slide" 
+      onRequestClose={onClose}
+    >
+      <View style={{ flex: 1, backgroundColor: '#fff' }}>
+        <View style={styles.modalHeader}>
+          <Text style={styles.modalTitle}>{title}</Text>
+          <TouchableOpacity onPress={onClose}>
+            <FontAwesome5 name="times" size={20} color="#666" />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.modalBody}>
+          <Text style={styles.label}>Nome do Time Visitante:</Text>
+          <TextInput
+            style={styles.input}
+            onChangeText={(text) => { inputRef.current = text; }}
+            placeholder="Ex: Fluminense F.C."
+            defaultValue=""
+          />
+          
+          <Text style={styles.helperText}>
+            💡 Use esta opção para times visitantes ou que ainda não estão cadastrados no app.
+          </Text>
+        </View>
+
+        <View style={styles.modalActions}>
+          <TouchableOpacity 
+            style={styles.cancelModalButton} 
+            onPress={() => {
+              inputRef.current = '';
+              onClose();
+            }}
+          >
+            <Text style={styles.cancelModalButtonText}>Cancelar</Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity 
+            style={styles.confirmModalButton} 
+            onPress={() => {
+              if (inputRef.current.trim() === '') {
+                Alert.alert('Erro', 'Digite o nome do time!');
+                return;
+              }
+              onConfirm(inputRef.current.trim());
+              inputRef.current = '';
+              onClose();
+            }}
+          >
+            <Text style={styles.confirmModalButtonText}>Confirmar</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+};
 
   const TimeSelectModal = ({ visible, onClose, onSelect, title }) => (
     <Modal visible={visible} transparent={true} animationType="slide" onRequestClose={onClose}>
@@ -619,7 +683,8 @@ const AdminPlacar = () => {
         </View>
       </View>
     </Modal>
-  );// CONTINUAÇÃO DO AdminPlacar.js - PARTE 3 (JSX e Renderização)
+  );// CONTINUAÇÃO AdminPlacar.js - PARTE 2 FINAL (JSX + Estilos)
+  // COLE ESTE CÓDIGO APÓS A PARTE 1
 
   return (
     <ScrollView style={styles.container}>
@@ -1103,7 +1168,6 @@ const AdminPlacar = () => {
         </View>
       )}
 
-      {/* ✅ MODAIS COM BOTÃO "OUTRO CLUBE" */}
       <ClubeSelectModal
         visible={showTimeCasaModal}
         onClose={() => setShowTimeCasaModal(false)}
@@ -1122,15 +1186,14 @@ const AdminPlacar = () => {
         isTimeCasa={false}
       />
 
-      {/* ✅ MODAIS PARA DIGITAR NOME MANUALMENTE */}
-      <OutroTimeModal
+      <OutroTimeCasaModal
         visible={showOutroTimeCasaModal}
         onClose={() => setShowOutroTimeCasaModal(false)}
         onConfirm={handleConfirmOutroTimeCasa}
         title="Digite o Time Casa"
       />
 
-      <OutroTimeModal
+      <OutroTimeVisitanteModal
         visible={showOutroTimeVisitanteModal}
         onClose={() => setShowOutroTimeVisitanteModal(false)}
         onConfirm={handleConfirmOutroTimeVisitante}
@@ -1180,7 +1243,7 @@ const AdminPlacar = () => {
       />
     </ScrollView>
   );
-};// CONTINUAÇÃO DO AdminPlacar.js - PARTE 4 FINAL (Estilos)
+};
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#f5f5f5' },
@@ -1387,7 +1450,6 @@ const styles = StyleSheet.create({
     borderBottomColor: '#eee',
   },
   modalTitle: { fontSize: 18, fontWeight: 'bold', color: '#333' },
-  // ✅ ESTILOS PARA "OUTRO CLUBE"
   sectionHeader: {
     paddingHorizontal: 20,
     paddingVertical: 12,
@@ -1395,11 +1457,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: '#eee',
   },
-  sectionHeaderText: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#333',
-  },
+  sectionHeaderText: { fontSize: 14, fontWeight: 'bold', color: '#333' },
   outroTimeButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1413,22 +1471,8 @@ const styles = StyleSheet.create({
     borderColor: '#667eea',
     borderStyle: 'dashed',
   },
-  outroTimeButtonText: {
-    fontSize: 15,
-    fontWeight: 'bold',
-    color: '#667eea',
-  },
-  smallModalContent: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    margin: 20,
-    maxWidth: 400,
-    alignSelf: 'center',
-    width: '90%',
-  },
-  modalBody: {
-    padding: 20,
-  },
+  outroTimeButtonText: { fontSize: 15, fontWeight: 'bold', color: '#667eea' },
+  modalBody: { padding: 20 },
   helperText: {
     fontSize: 12,
     color: '#666',
@@ -1450,11 +1494,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#f8f9fa',
     alignItems: 'center',
   },
-  cancelModalButtonText: {
-    color: '#666',
-    fontWeight: '600',
-    fontSize: 15,
-  },
+  cancelModalButtonText: { color: '#666', fontWeight: '600', fontSize: 15 },
   confirmModalButton: {
     flex: 1,
     paddingVertical: 12,
@@ -1462,11 +1502,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#667eea',
     alignItems: 'center',
   },
-  confirmModalButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 15,
-  },
+  confirmModalButtonText: { color: '#fff', fontWeight: '600', fontSize: 15 },
   clubesList: { padding: 16 },
   clubeItem: {
     flexDirection: 'row',
