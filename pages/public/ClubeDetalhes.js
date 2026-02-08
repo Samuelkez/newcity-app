@@ -2,19 +2,21 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useData } from '../../contexts/DataContext';
+import OfflineBanner from '../../components/OfflineBanner'; // ✅ IMPORT ADICIONADO
 
 export default function ClubeDetalhes({ route, navigation }) {
   const { clube } = route.params;
   const { placares } = useData();
   const [activeTab, setActiveTab] = useState('info');
 
-  // Filtrar jogos do clube
   const jogosDoClube = placares.filter(
     placar => placar.timeCasa === clube.nome || placar.timeVisitante === clube.nome
   );
 
   return (
     <ScrollView style={styles.container}>
+      <OfflineBanner /> {/* ✅ BANNER ADICIONADO */}
+      
       {/* Header com escudo e nome */}
       <View style={styles.header}>
         {clube.fotoClube ? (
@@ -90,7 +92,6 @@ export default function ClubeDetalhes({ route, navigation }) {
           <View>
             {/* Cards de informações */}
             <View style={styles.infoGrid}>
-              {/* ✅ CARD DE FUNDAÇÃO FORMATADO */}
               {clube.anoFundacao && (
                 <View style={styles.infoCard}>
                   <FontAwesome5 name="calendar-alt" size={24} color="#667eea" />
@@ -195,7 +196,6 @@ export default function ClubeDetalhes({ route, navigation }) {
                   const golsAdversario = isTimeCasa ? jogo.golsVisitante : jogo.golsCasa;
                   const adversario = isTimeCasa ? jogo.timeVisitante : jogo.timeCasa;
                   
-                  // Determinar resultado baseado no STATUS
                   let resultado = 'agendado';
                   let resultadoTexto = 'Agendado';
                   

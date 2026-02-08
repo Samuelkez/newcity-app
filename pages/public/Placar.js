@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput } from 
 import { useNavigation } from '@react-navigation/native';
 import { useData } from '../../contexts/DataContext';
 import { FontAwesome5, Ionicons } from '@expo/vector-icons';
+import OfflineBanner from '../../components/OfflineBanner'; // ✅ IMPORT DO BANNER
 
 const Placar = () => {
   const navigation = useNavigation();
@@ -45,6 +46,8 @@ const Placar = () => {
 
   return (
     <ScrollView style={styles.container}>
+      <OfflineBanner /> {/* ✅ BANNER OFFLINE */}
+      
       {/* Search and Filter */}
       <View style={styles.searchContainer}>
         <FontAwesome5 name="search" size={16} color="#666" style={styles.searchIcon} />
@@ -148,7 +151,6 @@ const Placar = () => {
                 )}
               </View>
 
-              {/* Indicador de mais informações */}
               <View style={styles.moreInfoIndicator}>
                 <Text style={styles.moreInfoText}>Toque para ver detalhes</Text>
                 <FontAwesome5 name="chevron-right" size={14} color="#999" />
@@ -306,6 +308,21 @@ const styles = StyleSheet.create({
   detailText: {
     fontSize: 14,
     color: '#666',
+  },
+  moreInfoIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#f0f0f0',
+  },
+  moreInfoText: {
+    fontSize: 13,
+    color: '#999',
+    fontStyle: 'italic',
   },
   detalhesContainer: {
     marginTop: 12,

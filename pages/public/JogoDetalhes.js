@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, Linking, Alert } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
+import OfflineBanner from '../../components/OfflineBanner'; // ✅ IMPORT ADICIONADO
 
 export default function JogoDetalhes({ route, navigation }) {
   const { jogo } = route.params;
@@ -40,6 +41,8 @@ export default function JogoDetalhes({ route, navigation }) {
 
   return (
     <ScrollView style={styles.container}>
+      <OfflineBanner /> {/* ✅ BANNER ADICIONADO */}
+      
       {/* Header do Jogo */}
       <View style={styles.header}>
         <View style={styles.competicaoContainer}>

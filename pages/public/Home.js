@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
+import OfflineBanner from '../../components/OfflineBanner'; // ✅ IMPORT DO BANNER
 
 export default function Home() {
   const navigation = useNavigation();
@@ -19,7 +20,6 @@ export default function Home() {
     }
   };
 
-  // ✅ FUNÇÃO PARA ABRIR LINKS DOS PATROCINADORES
   const handleOpenLink = (link) => {
     if (link) {
       const url = link.startsWith('http') ? link : `https://${link}`;
@@ -31,6 +31,7 @@ export default function Home() {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
+      <OfflineBanner /> {/* ✅ BANNER OFFLINE */}
       <ScrollView contentContainerStyle={styles.container}>
         {/* Header com botão de acesso administrativo */}
         <View style={styles.header}>
@@ -43,7 +44,6 @@ export default function Home() {
             <Text style={styles.headerTitle}>NewCity</Text>
           </View>
           <View style={styles.headerRight}>
-            {/* ✅ BOTÃO DE CONFIGURAÇÕES */}
             <TouchableOpacity
               style={styles.configButton}
               onPress={() => navigation.navigate('Configuracoes')}
@@ -75,7 +75,6 @@ export default function Home() {
             Sua fonte completa de informações sobre futebol local
           </Text>
 
-          {/* ✅ BOTÕES DE NAVEGAÇÃO - BEM DESTACADOS */}
           <View style={styles.navigationSection}>
             <TouchableOpacity
               style={styles.navButton}
@@ -124,7 +123,6 @@ export default function Home() {
           </View>
         </View>
 
-        {/* ✅ ESTATÍSTICAS - CLARAMENTE NÃO-CLICÁVEIS */}
         <View style={styles.statsSection}>
           <Text style={styles.statsSectionTitle}>📊 Estatísticas</Text>
           
@@ -155,7 +153,6 @@ export default function Home() {
           </View>
         </View>
 
-        {/* ✅ SEÇÃO DE PATROCINADORES */}
         {patrocinadores.length > 0 && (
           <View style={styles.patrocinadoresSection}>
             <Text style={styles.patrocinadoresSectionTitle}>🤝 Nossos Patrocinadores</Text>
@@ -281,7 +278,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 20,
   },
-  // ✅ SEÇÃO DE NAVEGAÇÃO - BOTÕES ÓBVIOS
   navigationSection: {
     width: '100%',
     gap: 12,
@@ -317,7 +313,6 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#666',
   },
-  // ✅ SEÇÃO DE ESTATÍSTICAS - CLARAMENTE INFORMATIVA
   statsSection: {
     backgroundColor: '#fff',
     borderRadius: 16,
@@ -363,7 +358,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 80,
   },
-  // ✅ SEÇÃO DE PATROCINADORES
   patrocinadoresSection: {
     backgroundColor: '#fff',
     borderRadius: 16,

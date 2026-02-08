@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput } from 
 import { useNavigation } from '@react-navigation/native';
 import { useData } from '../../contexts/DataContext';
 import { FontAwesome5 } from '@expo/vector-icons';
+import OfflineBanner from '../../components/OfflineBanner'; // ✅ IMPORT ADICIONADO
 
 const Calendario = () => {
   const { calendario } = useData();
@@ -31,7 +32,7 @@ const Calendario = () => {
 
   // Agrupar jogos por data e ordenar
   const groupedJogos = filteredCalendario.reduce((groups, jogo) => {
-    const date = jogo.data; // Mantém formato YYYY-MM-DD para ordenação
+    const date = jogo.data;
     if (!groups[date]) {
       groups[date] = [];
     }
@@ -39,12 +40,10 @@ const Calendario = () => {
     return groups;
   }, {});
 
-  // Ordenar datas cronologicamente
   const sortedDates = Object.keys(groupedJogos).sort((a, b) => {
     return new Date(a) - new Date(b);
   });
 
-  // Função para formatar data para exibição
   const formatDate = (dateString) => {
     const date = new Date(dateString + 'T00:00:00');
     return date.toLocaleDateString('pt-BR', { 
@@ -55,7 +54,6 @@ const Calendario = () => {
     });
   };
 
-  // Função para verificar se o jogo é hoje, passado ou futuro
   const getDateType = (dateString) => {
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
@@ -106,6 +104,8 @@ const Calendario = () => {
 
   return (
     <ScrollView style={styles.container}>
+      <OfflineBanner /> {/* ✅ BANNER ADICIONADO */}
+      
       {/* Search Bar */}
       <View style={styles.searchContainer}>
         <FontAwesome5 name="search" size={16} color="#666" style={styles.searchIcon} />
@@ -276,7 +276,6 @@ const Calendario = () => {
                       </View>
                     )}
 
-                    {/* Indicador de jogo passado */}
                     {dateType === 'passado' && (
                       <View style={styles.pastIndicator}>
                         <Text style={styles.pastIndicatorText}>Jogo já realizado</Text>

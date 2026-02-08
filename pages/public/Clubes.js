@@ -3,6 +3,7 @@ import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, Image 
 import { useNavigation } from '@react-navigation/native';
 import { useData } from '../../contexts/DataContext';
 import { FontAwesome5 } from '@expo/vector-icons';
+import OfflineBanner from '../../components/OfflineBanner'; // ✅ IMPORT DO BANNER
 
 export default function Clubes() {
   const navigation = useNavigation();
@@ -21,6 +22,8 @@ export default function Clubes() {
 
   return (
     <ScrollView style={styles.container}>
+      <OfflineBanner /> {/* ✅ BANNER OFFLINE */}
+      
       {/* Search Bar */}
       <View style={styles.searchContainer}>
         <FontAwesome5 name="search" size={16} color="#666" style={styles.searchIcon} />
@@ -74,7 +77,6 @@ export default function Clubes() {
                       </Text>
                     </View>
 
-                    {/* ✅ FORMATAÇÃO DA DATA */}
                     {clube.anoFundacao && (
                       <View style={styles.detalheItem}>
                         <FontAwesome5 name="calendar-alt" size={12} color="#666" />
