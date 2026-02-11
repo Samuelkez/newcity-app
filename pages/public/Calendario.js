@@ -112,6 +112,7 @@ const Calendario = () => {
         <TextInput
           style={styles.searchInput}
           placeholder="Buscar por times ou competição..."
+          placeholderTextColor="#999"
           value={searchTerm}
           onChangeText={setSearchTerm}
         />

@@ -516,6 +516,7 @@ const AdminPlacar = () => {
             style={styles.input}
             onChangeText={(text) => { inputRef.current = text; }}
             placeholder="Ex: Fluminense F.C."
+            placeholderTextColor="#999"
             defaultValue=""
           />
           
@@ -578,6 +579,7 @@ const AdminPlacar = () => {
             style={styles.input}
             onChangeText={(text) => { inputRef.current = text; }}
             placeholder="Ex: Fluminense F.C."
+            placeholderTextColor="#999"
             defaultValue=""
           />
           
@@ -705,6 +707,7 @@ const AdminPlacar = () => {
           <TextInput
             style={styles.searchInput}
             placeholder="Buscar placares..."
+            placeholderTextColor="#999"
             value={searchTerm}
             onChangeText={setSearchTerm}
           />
@@ -747,6 +750,7 @@ const AdminPlacar = () => {
                 value={formData.golsCasa}
                 onChangeText={(text) => setFormData({...formData, golsCasa: text})}
                 placeholder="0"
+                placeholderTextColor="#999"
                 keyboardType="numeric"
               />
             </View>
@@ -758,6 +762,7 @@ const AdminPlacar = () => {
                 value={formData.golsVisitante}
                 onChangeText={(text) => setFormData({...formData, golsVisitante: text})}
                 placeholder="0"
+                placeholderTextColor="#999"
                 keyboardType="numeric"
               />
             </View>
@@ -771,6 +776,7 @@ const AdminPlacar = () => {
                 value={formData.data}
                 onChangeText={handleDateChange}
                 placeholder="DD/MM/AAAA"
+                placeholderTextColor="#999"
                 keyboardType="numeric"
                 maxLength={10}
               />
@@ -783,6 +789,7 @@ const AdminPlacar = () => {
                 value={formData.horario}
                 onChangeText={handleTimeChange}
                 placeholder="HH:MM"
+                placeholderTextColor="#999"
                 keyboardType="numeric"
                 maxLength={5}
               />
@@ -797,6 +804,7 @@ const AdminPlacar = () => {
                 value={formData.local}
                 onChangeText={(text) => setFormData({...formData, local: text})}
                 placeholder="Ex: Maracanã"
+                placeholderTextColor="#999"
               />
             </View>
             
@@ -807,6 +815,7 @@ const AdminPlacar = () => {
                 value={formData.competicao}
                 onChangeText={(text) => setFormData({...formData, competicao: text})}
                 placeholder="Ex: Brasileirão"
+                placeholderTextColor="#999"
               />
             </View>
           </View>
@@ -862,6 +871,7 @@ const AdminPlacar = () => {
                   onChangeText={(text) => setFormData({...formData, videoUrl: text})}
                   placeholder="https://youtube.com/..."
                   keyboardType="url"
+                  placeholderTextColor="#999"
                 />
               </View>
 
@@ -917,6 +927,7 @@ const AdminPlacar = () => {
                     value={novoGol.minuto}
                     onChangeText={(text) => setNovoGol({...novoGol, minuto: text})}
                     placeholder="Minuto"
+                    placeholderTextColor="#999"
                     keyboardType="numeric"
                   />
 
@@ -978,6 +989,7 @@ const AdminPlacar = () => {
                     value={novoCartaoAmarelo.minuto}
                     onChangeText={(text) => setNovoCartaoAmarelo({...novoCartaoAmarelo, minuto: text})}
                     placeholder="Minuto"
+                    placeholderTextColor="#999"
                     keyboardType="numeric"
                   />
 
@@ -1039,6 +1051,7 @@ const AdminPlacar = () => {
                     value={novoCartaoVermelho.minuto}
                     onChangeText={(text) => setNovoCartaoVermelho({...novoCartaoVermelho, minuto: text})}
                     placeholder="Minuto"
+                    placeholderTextColor="#999"
                     keyboardType="numeric"
                   />
 
@@ -1057,6 +1070,7 @@ const AdminPlacar = () => {
               value={formData.detalhes}
               onChangeText={(text) => setFormData({...formData, detalhes: text})}
               placeholder="Informações adicionais..."
+              placeholderTextColor="#999"
               multiline
               numberOfLines={3}
             />

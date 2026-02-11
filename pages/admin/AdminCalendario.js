@@ -408,6 +408,7 @@ const AdminCalendario = () => {
             style={styles.input}
             onChangeText={(text) => { inputRef.current = text; }}
             placeholder="Ex: Fluminense F.C."
+            placeholderTextColor="#999"
             defaultValue=""
           />
           
@@ -470,6 +471,7 @@ const AdminCalendario = () => {
             style={styles.input}
             onChangeText={(text) => { inputRef.current = text; }}
             placeholder="Ex: Fluminense F.C."
+            placeholderTextColor="#999"
             defaultValue=""
           />
           
@@ -528,6 +530,7 @@ const AdminCalendario = () => {
           <TextInput
             style={styles.searchInput}
             placeholder="Buscar jogos..."
+            placeholderTextColor="#999"
             value={searchTerm}
             onChangeText={setSearchTerm}
           />
@@ -605,6 +608,7 @@ const AdminCalendario = () => {
                 value={formData.data}
                 onChangeText={handleDateChange}
                 placeholder="DD/MM/AAAA"
+                placeholderTextColor="#999"
                 keyboardType="numeric"
                 maxLength={10}
               />
@@ -617,6 +621,7 @@ const AdminCalendario = () => {
                 value={formData.horario}
                 onChangeText={handleTimeChange}
                 placeholder="HH:MM"
+                placeholderTextColor="#999"
                 keyboardType="numeric"
                 maxLength={5}
               />
@@ -631,6 +636,7 @@ const AdminCalendario = () => {
                 value={formData.local}
                 onChangeText={(text) => setFormData({...formData, local: text})}
                 placeholder="Ex: Maracanã"
+                placeholderTextColor="#999"
               />
             </View>
             
@@ -641,6 +647,7 @@ const AdminCalendario = () => {
                 value={formData.competicao}
                 onChangeText={(text) => setFormData({...formData, competicao: text})}
                 placeholder="Ex: Brasileirão"
+                placeholderTextColor="#999"
               />
             </View>
           </View>
@@ -675,6 +682,7 @@ const AdminCalendario = () => {
               value={formData.detalhes}
               onChangeText={(text) => setFormData({...formData, detalhes: text})}
               placeholder="Detalhes adicionais sobre o jogo..."
+              placeholderTextColor="#999"
               multiline
               numberOfLines={4}
             />

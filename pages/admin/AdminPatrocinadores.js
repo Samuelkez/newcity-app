@@ -187,6 +187,7 @@ const AdminPatrocinadores = () => {
           <TextInput
             style={styles.searchInput}
             placeholder="Buscar patrocinadores..."
+            placeholderTextColor="#999"
             value={searchTerm}
             onChangeText={setSearchTerm}
           />
@@ -242,6 +243,7 @@ const AdminPatrocinadores = () => {
               value={formData.nome}
               onChangeText={(text) => setFormData({...formData, nome: text})}
               placeholder="Ex: Mercado Silva"
+              placeholderTextColor="#999"
             />
           </View>
 
@@ -253,6 +255,7 @@ const AdminPatrocinadores = () => {
               value={formData.link}
               onChangeText={(text) => setFormData({...formData, link: text})}
               placeholder="instagram.com/mercadosilva"
+              placeholderTextColor="#999"
               keyboardType="url"
               autoCapitalize="none"
             />

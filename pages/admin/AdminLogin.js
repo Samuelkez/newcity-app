@@ -54,7 +54,7 @@ export default function AdminLogin({ navigation }) {
             <TextInput
               style={styles.input}
               placeholder="Email"
-              placeholderTextColor="#ccc"
+              placeholderTextColor="#999"
               value={email}
               onChangeText={setEmail}
               keyboardType="email-address"
@@ -68,7 +68,7 @@ export default function AdminLogin({ navigation }) {
               <TextInput
                 style={styles.passwordInput}
                 placeholder="Senha"
-                placeholderTextColor="#ccc"
+                placeholderTextColor="#999"
                 secureTextEntry={!mostrarSenha}
                 value={password}
                 onChangeText={setPassword}

@@ -431,6 +431,7 @@ const AdminClubes = () => {
         <TextInput
           style={styles.searchInput}
           placeholder="Buscar clubes..."
+          placeholderTextColor="#999"
           value={searchTerm}
           onChangeText={setSearchTerm}
         />
@@ -483,6 +484,7 @@ const AdminClubes = () => {
                 value={formData.nome}
                 onChangeText={(text) => setFormData({...formData, nome: text})}
                 placeholder="Ex: Flamengo"
+                placeholderTextColor="#999"
               />
             </View>
             
@@ -493,6 +495,7 @@ const AdminClubes = () => {
                 value={formData.apelido}
                 onChangeText={(text) => setFormData({...formData, apelido: text})}
                 placeholder="Ex: Mengão"
+                placeholderTextColor="#999"
               />
             </View>
           </View>
@@ -505,6 +508,7 @@ const AdminClubes = () => {
                 value={formData.cidade}
                 onChangeText={(text) => setFormData({...formData, cidade: text})}
                 placeholder="Ex: Rio de Janeiro"
+                placeholderTextColor="#999"
               />
             </View>
             
@@ -515,6 +519,7 @@ const AdminClubes = () => {
                 value={formData.estado}
                 onChangeText={(text) => setFormData({...formData, estado: text})}
                 placeholder="Ex: RJ"
+                placeholderTextColor="#999"
               />
             </View>
           </View>
@@ -527,6 +532,7 @@ const AdminClubes = () => {
                 value={formData.anoFundacao}
                 onChangeText={(text) => setFormData({...formData, anoFundacao: text})}
                 placeholder="Ex: 1895"
+                placeholderTextColor="#999"
                 keyboardType="numeric"
               />
             </View>
@@ -538,6 +544,7 @@ const AdminClubes = () => {
                 value={formData.titulos}
                 onChangeText={(text) => setFormData({...formData, titulos: text})}
                 placeholder="Ex: 10"
+                placeholderTextColor="#999"
                 keyboardType="numeric"
               />
             </View>
@@ -550,6 +557,7 @@ const AdminClubes = () => {
               value={formData.estadio}
               onChangeText={(text) => setFormData({...formData, estadio: text})}
               placeholder="Ex: Maracanã"
+              placeholderTextColor="#999"
             />
           </View>
           
@@ -560,6 +568,7 @@ const AdminClubes = () => {
               value={formData.historia}
               onChangeText={(text) => setFormData({...formData, historia: text})}
               placeholder="Breve história do clube..."
+              placeholderTextColor="#999"
               multiline
               numberOfLines={4}
             />
@@ -641,6 +650,7 @@ const AdminClubes = () => {
                     value={newAtleta.nome}
                     onChangeText={(text) => setNewAtleta({...newAtleta, nome: text})}
                     placeholder="Ex: João Silva"
+                    placeholderTextColor="#999"
                   />
                 </View>
                 
@@ -651,6 +661,7 @@ const AdminClubes = () => {
                     value={newAtleta.posicao}
                     onChangeText={(text) => setNewAtleta({...newAtleta, posicao: text})}
                     placeholder="Ex: Atacante"
+                    placeholderTextColor="#999"
                   />
                 </View>
               </View>
@@ -663,6 +674,7 @@ const AdminClubes = () => {
                     value={newAtleta.numero}
                     onChangeText={(text) => setNewAtleta({...newAtleta, numero: text})}
                     placeholder="Ex: 10"
+                    placeholderTextColor="#999"
                     keyboardType="numeric"
                   />
                 </View>

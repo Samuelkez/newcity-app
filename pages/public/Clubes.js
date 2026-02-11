@@ -30,6 +30,7 @@ export default function Clubes() {
         <TextInput
           style={styles.searchInput}
           placeholder="Buscar clubes..."
+          placeholderTextColor="#999"
           value={searchTerm}
           onChangeText={setSearchTerm}
         />
