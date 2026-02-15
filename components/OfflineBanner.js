@@ -1,112 +1,60 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
-import { useNetwork } from '../contexts/NetworkContext';
+import NetInfo from '@react-native-community/netinfo';
 
 const OfflineBanner = () => {
-  const { isConnected, isInternetReachable } = useNetwork();
+  const [isOffline, setIsOffline] = useState(false);
 
-  // ✅ VALIDAÇÃO EXTRA - só renderiza se valores forem boolean válidos
-  if (typeof isConnected !== 'boolean' || typeof isInternetReachable !== 'boolean') {
-    return null;
-  }
+  useEffect(() => {
+    // ✅ SOLUÇÃO: Usar NetInfo DIRETAMENTE sem Context
+    const unsubscribe = NetInfo.addEventListener(state => {
+      // Considera offline se não está conectado OU internet não está alcançável
+      const offline = !state.isConnected || state.isInternetReachable === false;
+      setIsOffline(offline);
+    });
 
-  // Se está conectado E a internet está alcançável, não mostra nada
-  if (isConnected && isInternetReachable) {
+    return () => unsubscribe();
+  }, []);
+
+  // Não mostra nada se está online
+  if (!isOffline) {
     return null;
   }
 
   return (
-    <NetworkProvider> {/* ✅ PROVIDER DE REDE ENVOLVENDO TUDO */}
-      <AuthProvider>
-        <DataProvider>
-          <NavigationContainer>
-            <Stack.Navigator initialRouteName="Home">
-
-              {/* Telas públicas*/}
-              <Stack.Screen
-                name="Home"
-                component={Home}
-                options={{ title: "NewCity" }}
-              />
-
-              <Stack.Screen
-                name="Clubes"
-                component={Clubes}
-                options={{ title: "Clubes Cadastrados" }}
-              />
-
-              <Stack.Screen
-                name="ClubeDetalhes"
-                component={ClubeDetalhes}
-                options={{ title: "Detalhes do Clube" }}
-              />
-
-              <Stack.Screen
-                name="Placar"
-                component={Placar}
-                options={{ title: "Jogos / Placares" }}
-              />
-
-              <Stack.Screen
-                name="JogoDetalhes"
-                component={JogoDetalhes}
-                options={{ title: "Detalhes do Jogo" }}
-              />
-
-              <Stack.Screen
-                name="Calendario"
-                component={Calendario}
-                options={{ title: "Calendário de Jogos" }}
-              />
-
-              <Stack.Screen
-                name="Configuracoes"
-                component={Configuracoes}
-                options={{ title: "Configurações" }}
-              />
-
-              {/* Telas de administração */}
-              <Stack.Screen
-                name="AdminDashboard"
-                component={AdminDashboard}
-                options={{ title: "Painel do Administrador" }}
-              />
-              
-              <Stack.Screen
-                name="AdminLogin"
-                component={Login}
-                options={{ title: "Login do Administrador" }}
-              />
-
-              <Stack.Screen
-                name="AdminClubes"
-                component={AdminClubes}
-                options={{ title: "Gerenciar Clubes" }}
-              />
-
-              <Stack.Screen
-                name="AdminCalendario"
-                component={AdminCalendario}
-                options={{ title: "Gerenciar Calendário" }}
-              />
-
-              <Stack.Screen
-                name="AdminPlacar"
-                component={AdminPlacar}
-                options={{ title: "Gerenciar Placares" }}
-              />
-
-              <Stack.Screen
-                name="AdminPatrocinadores"
-                component={AdminPatrocinadores}
-                options={{ title: "Gerenciar Patrocinadores" }}
-              />
-
-            </Stack.Navigator>
-          </NavigationContainer>
-        </DataProvider>
-      </AuthProvider>
-    </NetworkProvider>
+    <View style={styles.banner}>
+      <FontAwesome5 name="wifi" size={16} color="#fff" style={styles.icon} />
+      <Text style={styles.text}>
+        Você está sem internet. Visualizando dados salvos anteriormente.
+      </Text>
+    </View>
   );
-}                       
+};
+
+const styles = StyleSheet.create({
+  banner: {
+    backgroundColor: '#ff9800',
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+  },
+  icon: {
+    marginRight: 12,
+  },
+  text: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '600',
+    flex: 1,
+    lineHeight: 18,
+  },
+});
+
+export default OfflineBanner;
