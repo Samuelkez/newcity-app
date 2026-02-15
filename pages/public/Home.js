@@ -1,10 +1,9 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, Linking, SafeAreaView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image, Linking } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { FontAwesome5 } from '@expo/vector-icons';
 import { useAuth } from '../../contexts/AuthContext';
 import { useData } from '../../contexts/DataContext';
-import OfflineBanner from '../../components/OfflineBanner';
 
 export default function Home() {
   const navigation = useNavigation();
@@ -29,8 +28,7 @@ export default function Home() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1 }}>
-      <OfflineBanner /> {/* ✅ BANNER OFFLINE */}
+    <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.container}>
         {/* Header com botão de acesso administrativo */}
         <View style={styles.header}>
@@ -194,7 +192,7 @@ export default function Home() {
           </View>
         )}
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
