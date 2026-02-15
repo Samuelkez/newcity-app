@@ -97,12 +97,7 @@ export default function AdminLogin({ navigation }) {
               <Text style={styles.buttonText}>Entrar</Text>
             </TouchableOpacity>
 
-            {/* Info de credenciais (remova em produção) */}
-            <View style={styles.infoBox}>
-              <Text style={styles.infoTitle}>Credenciais de teste:</Text>
-              <Text style={styles.infoText}>Email: admin@futebol.com</Text>
-              <Text style={styles.infoText}>Senha: admin123</Text>
-            </View>
+            
           </View>
         </ScrollView>
       </TouchableWithoutFeedback>
