@@ -70,6 +70,9 @@ export default function AdminLogin({ navigation }) {
                 placeholder="Senha"
                 placeholderTextColor="#999"
                 secureTextEntry={!mostrarSenha}
+                textContentType="password"
+                autoComplete="password"
+                importantForAutofill="yes"
                 value={password}
                 onChangeText={setPassword}
                 autoCapitalize="none"
@@ -149,6 +152,7 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 12,
     fontSize: 16,
+    fontFamily: 'monospace'
   },
   eyeButton: {
     padding: 10,
