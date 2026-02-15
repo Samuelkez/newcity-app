@@ -164,22 +164,6 @@ const styles = StyleSheet.create({
     fontWeight: "bold", 
     fontSize: 16 
   },
-  infoBox: {
-    marginTop: 30,
-    padding: 15,
-    backgroundColor: "#E3F2FD",
-    borderRadius: 8,
-    borderLeftWidth: 4,
-    borderLeftColor: "#2196F3",
+  
   },
-  infoTitle: {
-    fontSize: 14,
-    fontWeight: "bold",
-    color: "#1976D2",
-    marginBottom: 5,
-  },
-  infoText: {
-    fontSize: 13,
-    color: "#1976D2",
-  },
-});
+);
